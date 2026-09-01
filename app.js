@@ -28,110 +28,131 @@ const CATEGORIES = [
   'Images & Media'
 ];
 
+/* One glyph per category, used on the home page cards. Stroke icons so they
+   inherit currentColor and work in both themes. */
+const CATEGORY_ICONS = {
+  'Formats & Data': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>',
+  'Text': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>',
+  'CSS & Frontend': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6l1.2 12L12 21l6.8-3L20 6z"/><path d="M8.5 9.5h7l-.5 5-3 1.2-3-1.2"/></svg>',
+  'Crypto & Security': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4"/></svg>',
+  'Generators': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
+  'Network & Web': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z"/></svg>',
+  'Time & Math': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+  'Images & Media': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 17 4.5-4.5L13 16l3-2.5 3 3"/></svg>'
+};
+
 /** [name, slug, description, category, extra search keywords] */
 const TOOLS = [
   // --- Formats & Data ----------------------------------------------------
-  ['JSON Formatter', 'json-formatter', 'Format, validate, sort, and minify JSON.', 'Formats & Data', 'beautify pretty print lint'],
-  ['JSON Diff', 'json-diff-visualizer', 'Compare two JSON documents key by key, nested objects included.', 'Formats & Data', 'compare merge changes'],
-  ['JSON to TypeScript', 'json-to-typescript', 'Turn a JSON sample into TypeScript interfaces or type aliases.', 'Formats & Data', 'types interface codegen dto schema'],
-  ['JSON Query', 'json-query', 'Pull values out of a JSON document with JSONPath expressions.', 'Formats & Data', 'jsonpath jq filter search extract path'],
-  ['JSON Schema Generator', 'json-schema-generator', 'Infer a JSON Schema from a sample document.', 'Formats & Data', 'validate draft openapi contract'],
-  ['JSON / CSV Converter', 'json-csv-converter', 'Convert a JSON array to CSV and parse CSV back into JSON.', 'Formats & Data', 'spreadsheet excel tsv table'],
-  ['YAML / JSON Converter', 'yaml-converter', 'Convert JSON to YAML and parse YAML back into JSON.', 'Formats & Data', 'config kubernetes compose'],
-  ['XML Formatter', 'xml-formatter', 'Indent, minify, and validate XML documents.', 'Formats & Data', 'beautify soap rss svg'],
-  ['SQL Formatter', 'sql-formatter', 'Reformat SQL with keyword casing and readable indentation.', 'Formats & Data', 'beautify query pretty'],
-  ['SQL Query Builder', 'sql-query-generator', 'Assemble SELECT, INSERT, UPDATE, and DELETE statements from fields.', 'Formats & Data', 'generator crud'],
-  ['Code Minifier', 'code-minifier', 'Strip comments and whitespace from CSS, HTML, JS, or JSON.', 'Formats & Data', 'compress shrink uglify'],
-  ['Diff Checker', 'diff-checker', 'Line-by-line comparison of two blocks of text.', 'Formats & Data', 'compare merge patch changes'],
-  ['Markdown Previewer', 'markdown-previewer', 'Render Markdown as you type and copy the resulting HTML.', 'Formats & Data', 'md readme preview'],
-  ['Markdown Table Formatter', 'markdown-table', 'Align a Markdown table, or build one from CSV or TSV.', 'Formats & Data', 'table align pipe csv readme'],
-  ['Semver Checker', 'semver-tool', 'Parse versions, compare them, and test them against a range.', 'Formats & Data', 'semantic version npm range caret tilde'],
-  ['.env / JSON Converter', 'env-var-manager', 'Convert dotenv files to JSON and back, with quoting handled.', 'Formats & Data', 'environment variables config dotenv'],
-  ['.gitignore Generator', 'gitignore-generator', 'Build a .gitignore from stacks, editors, OSes, and AI tooling.', 'Formats & Data', 'git ignore exclude'],
-  ['Git Command Reference', 'git-commands', 'Searchable cheat sheet of everyday and rescue Git commands.', 'Formats & Data', 'cheatsheet rebase stash reset'],
+  ['JSON Formatter', 'json-formatter', 'Format, validate, and minify JSON.', 'Formats & Data', 'beautify pretty print lint'],
+  ['JSON Diff', 'json-diff-visualizer', 'Compare two JSON documents key by key.', 'Formats & Data', 'compare merge changes'],
+  ['JSON to TypeScript', 'json-to-typescript', 'Generate TypeScript types from JSON.', 'Formats & Data', 'types interface codegen dto schema'],
+  ['JSON Query', 'json-query', 'Query JSON with JSONPath expressions.', 'Formats & Data', 'jsonpath jq filter search extract path'],
+  ['JSON Schema Generator', 'json-schema-generator', 'Infer a JSON Schema from a sample.', 'Formats & Data', 'validate draft openapi contract'],
+  ['JSON / CSV Converter', 'json-csv-converter', 'Convert JSON to CSV and back.', 'Formats & Data', 'spreadsheet excel tsv table'],
+  ['JSON Lines Converter', 'jsonl-converter', 'Convert a JSON array to JSON Lines.', 'Formats & Data', 'jsonl ndjson lines log stream bigquery'],
+  ['YAML / JSON Converter', 'yaml-converter', 'Convert JSON to YAML and back.', 'Formats & Data', 'config kubernetes compose'],
+  ['XML Formatter', 'xml-formatter', 'Indent, minify, and validate XML.', 'Formats & Data', 'beautify soap rss svg'],
+  ['SQL Formatter', 'sql-formatter', 'Reformat SQL with readable indentation.', 'Formats & Data', 'beautify query pretty'],
+  ['SQL Query Builder', 'sql-query-generator', 'Build SQL statements from fields.', 'Formats & Data', 'generator crud'],
+  ['Code Minifier', 'code-minifier', 'Strip comments and whitespace from code.', 'Formats & Data', 'compress shrink uglify'],
+  ['Diff Checker', 'diff-checker', 'Compare two blocks of text line by line.', 'Formats & Data', 'compare merge patch changes'],
+  ['Markdown Previewer', 'markdown-previewer', 'Render Markdown and copy the HTML.', 'Formats & Data', 'md readme preview'],
+  ['Markdown Table Formatter', 'markdown-table', 'Align Markdown tables, or build from CSV.', 'Formats & Data', 'table align pipe csv readme'],
+  ['Semver Checker', 'semver-tool', 'Parse and compare semantic versions.', 'Formats & Data', 'semantic version npm range caret tilde'],
+  ['.env / JSON Converter', 'env-var-manager', 'Convert .env files to JSON and back.', 'Formats & Data', 'environment variables config dotenv'],
+  ['.gitignore Generator', 'gitignore-generator', 'Build a .gitignore from your stack.', 'Formats & Data', 'git ignore exclude'],
+  ['.editorconfig Generator', 'editorconfig-generator', 'Build an .editorconfig for your project.', 'Formats & Data', 'editor indent tabs spaces eol lint style'],
+  ['Git Command Reference', 'git-commands', 'Searchable Git command cheat sheet.', 'Formats & Data', 'cheatsheet rebase stash reset'],
 
   // --- Text --------------------------------------------------------------
-  ['Case Converter', 'case-converter', 'camelCase, snake_case, PascalCase, kebab-case, and six more at once.', 'Text', 'naming identifier constant title'],
-  ['Word Counter', 'word-counter', 'Words, characters, sentences, paragraphs, and reading time.', 'Text', 'length statistics seo count'],
-  ['Unicode Inspector', 'unicode-inspector', 'Break a string into codepoints and catch invisible or look-alike characters.', 'Text', 'codepoint utf8 zero-width homoglyph encoding debug'],
-  ['Escape / Unescape', 'escape-unescape', 'Escape text for HTML, JSON, JavaScript, SQL, shell, or regex — and reverse it.', 'Text', 'entities encode decode quote special characters'],
-  ['Regex Tester', 'regex-tester', 'Test a pattern live with match positions, capture groups, and replace.', 'Text', 'regexp pattern match groups'],
-  ['Line Tools', 'line-tools', 'Sort, deduplicate, number, trim, shuffle, reverse, and filter lines.', 'Text', 'unique duplicate whitespace clean sort list'],
-  ['Slug Generator', 'slug-generator', 'Turn any title into a clean URL slug, accents included.', 'Text', 'url permalink seo kebab'],
-  ['Email Extractor', 'email-extractor', 'Pull every unique, valid email address out of a blob of text.', 'Text', 'scrape parse list find'],
-  ['URL Extractor', 'url-extractor', 'Pull every unique URL — and its host — out of a blob of text.', 'Text', 'scrape parse links find'],
-  ['Lorem Ipsum Generator', 'lorem-ipsum-generator', 'Placeholder paragraphs, sentences, words, or list items.', 'Text', 'placeholder dummy filler mock copy'],
-  ['Robots.txt Generator', 'robots-generator', 'Build a robots.txt from allow and disallow rules plus a sitemap URL.', 'Text', 'seo crawler noindex'],
-  ['Sitemap Generator', 'sitemap-generator', 'Turn a list of URLs into a valid sitemap.xml.', 'Text', 'seo xml crawl'],
-  ['Meta Tag Preview', 'meta-tag-preview', 'Preview Google, Twitter, and Open Graph cards, then copy the tags.', 'Text', 'seo serp og social share'],
+  ['Case Converter', 'case-converter', 'camelCase, snake_case, and eight more.', 'Text', 'naming identifier constant title'],
+  ['Word Counter', 'word-counter', 'Count words, characters, and read time.', 'Text', 'length statistics seo count'],
+  ['Unicode Inspector', 'unicode-inspector', 'Inspect codepoints and hidden characters.', 'Text', 'codepoint utf8 zero-width homoglyph encoding debug'],
+  ['Escape / Unescape', 'escape-unescape', 'Escape text for HTML, JSON, or shell.', 'Text', 'entities encode decode quote special characters'],
+  ['Encoding Fixer', 'encoding-fixer', 'Repair mojibake and garbled accents.', 'Text', 'mojibake utf8 latin1 cp1252 garbled accents fix'],
+  ['Hex Viewer', 'hex-viewer', 'Hex and ASCII dump, xxd style.', 'Text', 'hexdump xxd bytes binary inspect ascii'],
+  ['Regex Tester', 'regex-tester', 'Test patterns live with capture groups.', 'Text', 'regexp pattern match groups'],
+  ['Line Tools', 'line-tools', 'Sort, dedupe, and clean up lines.', 'Text', 'unique duplicate whitespace clean sort list'],
+  ['Slug Generator', 'slug-generator', 'Turn a title into a clean URL slug.', 'Text', 'url permalink seo kebab'],
+  ['Email Extractor', 'email-extractor', 'Extract every email address from text.', 'Text', 'scrape parse list find'],
+  ['URL Extractor', 'url-extractor', 'Extract every URL from text.', 'Text', 'scrape parse links find'],
+  ['Lorem Ipsum Generator', 'lorem-ipsum-generator', 'Generate placeholder text.', 'Text', 'placeholder dummy filler mock copy'],
+  ['Robots.txt Generator', 'robots-generator', 'Build a robots.txt with crawl rules.', 'Text', 'seo crawler noindex'],
+  ['Sitemap Generator', 'sitemap-generator', 'Turn a URL list into sitemap.xml.', 'Text', 'seo xml crawl'],
+  ['Meta Tag Preview', 'meta-tag-preview', 'Preview search and social share cards.', 'Text', 'seo serp og social share'],
 
   // --- CSS & Frontend ----------------------------------------------------
-  ['CSS Beautifier', 'css-beautifier', 'Reformat and indent stylesheets with consistent spacing.', 'CSS & Frontend', 'format pretty scss minify'],
-  ['Colour Picker & Contrast', 'color-picker-tool', 'Convert HEX, RGB, and HSL, and check WCAG contrast both ways.', 'CSS & Frontend', 'color wcag accessibility a11y ratio hsl'],
-  ['CSS Unit Converter', 'css-unit-converter', 'Convert between px, rem, em, pt, and viewport units.', 'CSS & Frontend', 'px rem em pt vw vh responsive sizing'],
-  ['Cubic Bezier Editor', 'cubic-bezier', 'Drag an easing curve and watch it animate, then copy the CSS.', 'CSS & Frontend', 'easing animation transition timing function'],
-  ['Gradient Generator', 'css-gradient', 'Build linear, radial, and conic gradients with live CSS output.', 'CSS & Frontend', 'linear radial conic background colour stops'],
-  ['Box Shadow Generator', 'box-shadow', 'Stack shadow layers with a live preview and copyable CSS.', 'CSS & Frontend', 'shadow elevation depth inset css'],
-  ['SVG Optimizer', 'svg-optimizer', 'Shrink an SVG and export it as a data URI, CSS, or JSX component.', 'CSS & Frontend', 'svgo minify inline icon react data uri'],
+  ['CSS Beautifier', 'css-beautifier', 'Reformat and indent stylesheets.', 'CSS & Frontend', 'format pretty scss minify'],
+  ['Colour Picker & Contrast', 'color-picker-tool', 'Convert colours and check WCAG contrast.', 'CSS & Frontend', 'color wcag accessibility a11y ratio hsl'],
+  ['CSS Unit Converter', 'css-unit-converter', 'Convert px, rem, em, and viewport units.', 'CSS & Frontend', 'px rem em pt vw vh responsive sizing'],
+  ['Cubic Bezier Editor', 'cubic-bezier', 'Drag an easing curve and copy the CSS.', 'CSS & Frontend', 'easing animation transition timing function'],
+  ['Gradient Generator', 'css-gradient', 'Build gradients with live CSS output.', 'CSS & Frontend', 'linear radial conic background colour stops'],
+  ['Box Shadow Generator', 'box-shadow', 'Stack shadow layers with a live preview.', 'CSS & Frontend', 'shadow elevation depth inset css'],
+  ['SVG Optimizer', 'svg-optimizer', 'Shrink an SVG and export it for code.', 'CSS & Frontend', 'svgo minify inline icon react data uri'],
 
   // --- Crypto & Security -------------------------------------------------
-  ['Hash Generator', 'hash-generator', 'MD5, SHA-1, SHA-256, SHA-384, and SHA-512 for text or a file.', 'Crypto & Security', 'checksum digest sha md5 file'],
-  ['HMAC Generator', 'hmac-generator', 'Keyed message authentication codes in hex and Base64.', 'Crypto & Security', 'signature sign secret webhook'],
-  ['JWT Decoder', 'jwt-decoder', 'Decode header and claims, check expiry, and verify an HMAC signature.', 'Crypto & Security', 'token bearer auth verify'],
-  ['TOTP Generator', 'totp-generator', 'RFC 6238 two-factor codes from a Base32 secret, with a live countdown.', 'Crypto & Security', '2fa mfa authenticator otp google'],
-  ['Password Strength Tester', 'password-strength-tester', 'Entropy, offline crack-time estimates, and concrete weaknesses.', 'Crypto & Security', 'entropy audit security check'],
-  ['Security Header Analyzer', 'headers-security-analyzer', 'Paste response headers and audit them against current guidance.', 'Crypto & Security', 'csp hsts x-frame-options cors audit'],
-  ['Certificate Decoder', 'certificate-decoder', 'Decode a PEM or DER X.509 certificate and check its validity dates.', 'Crypto & Security', 'x509 ssl tls pem der csr openssl'],
-  ['File Permission Calculator', 'chmod-calculator', 'Convert between octal, symbolic, and rwx file permissions.', 'Crypto & Security', 'chmod umask unix rwx 755 644 setuid'],
-  ['Base64 Encoder / Decoder', 'base64-tool', 'Standard and URL-safe Base64, with UTF-8 handled correctly.', 'Crypto & Security', 'encode decode atob btoa'],
+  ['Hash Generator', 'hash-generator', 'MD5 and SHA hashes for text or a file.', 'Crypto & Security', 'checksum digest sha md5 file'],
+  ['HMAC Generator', 'hmac-generator', 'Keyed HMAC codes in hex and Base64.', 'Crypto & Security', 'signature sign secret webhook'],
+  ['JWT Decoder', 'jwt-decoder', 'Decode a JWT and verify its signature.', 'Crypto & Security', 'token bearer auth verify'],
+  ['JWK / JWKS Decoder', 'jwk-decoder', 'Inspect a JWK or JWKS key set.', 'Crypto & Security', 'jwks jwk rsa ec oidc public key jwt'],
+  ['TOTP Generator', 'totp-generator', 'Two-factor codes with a live countdown.', 'Crypto & Security', '2fa mfa authenticator otp google'],
+  ['Password Strength Tester', 'password-strength-tester', 'Estimate entropy and crack time.', 'Crypto & Security', 'entropy audit security check'],
+  ['Security Header Analyzer', 'headers-security-analyzer', 'Audit HTTP response security headers.', 'Crypto & Security', 'csp hsts x-frame-options cors audit'],
+  ['Certificate Decoder', 'certificate-decoder', 'Decode an X.509 certificate.', 'Crypto & Security', 'x509 ssl tls pem der csr openssl'],
+  ['File Permission Calculator', 'chmod-calculator', 'Convert octal and symbolic permissions.', 'Crypto & Security', 'chmod umask unix rwx 755 644 setuid'],
+  ['Base64 Encoder / Decoder', 'base64-tool', 'Encode and decode Base64 safely.', 'Crypto & Security', 'encode decode atob btoa'],
 
   // --- Generators --------------------------------------------------------
-  ['Password Generator', 'password-generator', 'Cryptographically random passwords, PINs, and passphrases.', 'Generators', 'random secure pin passphrase strong'],
-  ['ID Generator', 'id-generator', 'UUID v4 and v7, NanoID, and ULID — in bulk, or validate one.', 'Generators', 'uuid guid nanoid ulid unique identifier'],
-  ['QR Code Generator', 'qr-code-generator', 'Real, scannable QR codes for links, text, and Wi-Fi credentials.', 'Generators', 'qrcode wifi vcard scan'],
-  ['Barcode Generator', 'barcode-generator', 'Scannable Code 128 and EAN-13 barcodes as downloadable SVG.', 'Generators', 'code128 ean upc sku label'],
-  ['Fake Data Generator', 'fake-data-generator', 'Mock users and records as JSON, CSV, or SQL inserts.', 'Generators', 'mock seed test fixtures faker sample'],
-  ['Commit Message Builder', 'commit-message-generator', 'Compose Conventional Commit messages with scope and breaking changes.', 'Generators', 'git conventional semantic release'],
+  ['Password Generator', 'password-generator', 'Random passwords, PINs, and passphrases.', 'Generators', 'random secure pin passphrase strong'],
+  ['ID Generator', 'id-generator', 'Generate UUIDs, NanoIDs, and ULIDs.', 'Generators', 'uuid guid nanoid ulid unique identifier'],
+  ['ID Timestamp Extractor', 'id-timestamp-extractor', 'Read the creation time inside an ID.', 'Generators', 'ulid uuid v7 timestamp decode when created epoch'],
+  ['QR Code Generator', 'qr-code-generator', 'Scannable QR codes for links and Wi-Fi.', 'Generators', 'qrcode wifi vcard scan'],
+  ['Barcode Generator', 'barcode-generator', 'Scannable Code 128 and EAN-13 barcodes.', 'Generators', 'code128 ean upc sku label'],
+  ['Fake Data Generator', 'fake-data-generator', 'Mock records as JSON, CSV, or SQL.', 'Generators', 'mock seed test fixtures faker sample'],
+  ['Commit Message Builder', 'commit-message-generator', 'Compose Conventional Commit messages.', 'Generators', 'git conventional semantic release'],
 
   // --- Network & Web -----------------------------------------------------
-  ['CIDR Calculator', 'cidr-calculator', 'Network and broadcast address, mask, host range, and subnet splitting.', 'Network & Web', 'subnet netmask ipv4 vlsm range'],
-  ['IP Address Tools', 'ip-address-tools', 'Validate and classify IPv4 or IPv6, and convert IPv4 to integer, hex, and binary.', 'Network & Web', 'validator ipv6 integer decimal private'],
-  ['URL Parser', 'url-parser', 'Break a URL into its parts and edit its query string.', 'Network & Web', 'query string params origin path'],
-  ['URL Encoder / Decoder', 'url-encoder', 'Percent-encode a whole URL or a single component, and decode either.', 'Network & Web', 'percent encode uri escape query'],
-  ['DNS Lookup', 'dns-lookup', 'Query A, AAAA, CNAME, MX, TXT, NS, and SOA records over DNS-over-HTTPS.', 'Network & Web', 'nslookup dig records resolve'],
-  ['HTTP Request Builder', 'http-request-builder', 'Build a request and export it as cURL, fetch, Python, or HTTPie.', 'Network & Web', 'curl fetch api rest client axios'],
-  ['cURL Converter', 'curl-converter', 'Paste a cURL command and get fetch, Python, Go, or HTTPie back.', 'Network & Web', 'curl fetch convert import devtools copy as'],
-  ['HTTP Status Codes', 'http-status-lookup', 'Searchable reference for every standard status code.', 'Network & Web', '404 500 rfc reference response'],
-  ['MIME Type Lookup', 'mime-type-lookup', 'Look up a content type by extension, or an extension by type.', 'Network & Web', 'content-type media file header'],
-  ['User Agent Parser', 'user-agent-parser', 'Break a User-Agent string into browser, engine, OS, and device.', 'Network & Web', 'browser detect ua sniff'],
-  ['Port Reference', 'port-reference', 'Searchable list of well-known TCP and UDP ports.', 'Network & Web', 'tcp udp services firewall netstat'],
-  ['My IP & Client Info', 'my-ip-address', 'Your public IP plus everything this browser reveals about you.', 'Network & Web', 'whatismyip client fingerprint'],
+  ['CIDR Calculator', 'cidr-calculator', 'Subnet ranges, masks, and host counts.', 'Network & Web', 'subnet netmask ipv4 vlsm range'],
+  ['IP Address Tools', 'ip-address-tools', 'Validate and convert any IP address.', 'Network & Web', 'validator ipv6 integer decimal private'],
+  ['URL Parser', 'url-parser', 'Break a URL apart and edit its query.', 'Network & Web', 'query string params origin path'],
+  ['URL Encoder / Decoder', 'url-encoder', 'Percent-encode and decode URLs.', 'Network & Web', 'percent encode uri escape query'],
+  ['DNS Lookup', 'dns-lookup', 'Look up DNS, SPF, DMARC, and DKIM.', 'Network & Web', 'nslookup dig records resolve mx spf dmarc dkim email deliverability'],
+  ['HTTP Request Builder', 'http-request-builder', 'Build a request, export it as code.', 'Network & Web', 'curl fetch api rest client axios'],
+  ['cURL Converter', 'curl-converter', 'Convert cURL commands into code.', 'Network & Web', 'curl fetch convert import devtools copy as'],
+  ['URI Batch Decoder', 'uri-batch-decoder', 'Decode or encode many URLs at once.', 'Network & Web', 'urlencode percent batch bulk lines querystring'],
+  ['Cache-Control Builder', 'cache-header-calculator', 'Pick the right Cache-Control header.', 'Network & Web', 'cache max-age immutable cdn etag stale http headers'],
+  ['HTTP Status Codes', 'http-status-lookup', 'Reference for every HTTP status code.', 'Network & Web', '404 500 rfc reference response'],
+  ['MIME Type Lookup', 'mime-type-lookup', 'Look up MIME types and extensions.', 'Network & Web', 'content-type media file header'],
+  ['User Agent Parser', 'user-agent-parser', 'Parse a User-Agent into browser and OS.', 'Network & Web', 'browser detect ua sniff'],
+  ['Port Reference', 'port-reference', 'Well-known TCP and UDP port reference.', 'Network & Web', 'tcp udp services firewall netstat'],
+  ['My IP & Client Info', 'my-ip-address', 'Your public IP and browser details.', 'Network & Web', 'whatismyip client fingerprint'],
 
   // --- Time & Math -------------------------------------------------------
-  ['Unix Timestamp Converter', 'unix-timestamp-converter', 'Epoch seconds or milliseconds to and from human-readable dates.', 'Time & Math', 'epoch date iso utc now'],
-  ['Cron Parser', 'cron-parser', 'Explain a cron expression in English and list its next real run times.', 'Time & Math', 'crontab schedule job next fire'],
-  ['World Clock', 'world-clock', 'Live time across the timezones you care about, with UTC offsets.', 'Time & Math', 'timezone utc cities gmt'],
-  ['Timezone Converter', 'timezone-converter', 'Take one instant and see it in every timezone you pick.', 'Time & Math', 'meeting schedule utc convert'],
-  ['Date Calculator', 'date-calculator', 'Difference between two dates, or add and subtract from one.', 'Time & Math', 'days between add subtract business working'],
-  ['Age Calculator', 'age-calculator', 'Exact age in years, months, and days, plus the next birthday.', 'Time & Math', 'birthday dob years old'],
-  ['Stopwatch & Timer', 'stopwatch-timer', 'Millisecond stopwatch with laps, and a countdown timer with an alert.', 'Time & Math', 'countdown lap chronometer alarm'],
-  ['Pomodoro Timer', 'pomodoro', 'Work and break intervals with a completion chime and a round counter.', 'Time & Math', 'focus productivity intervals break'],
-  ['Number Base Converter', 'number-base-converter', 'Binary, octal, decimal, hex, Base36, and any base from 2 to 36.', 'Time & Math', 'radix hex binary bitwise convert'],
-  ['Percentage Calculator', 'percentage-calculator', 'Four everyday percentage problems solved side by side.', 'Time & Math', 'percent increase decrease of change'],
-  ['Data Size Converter', 'data-size-converter', 'Bytes across decimal (KB) and binary (KiB) units, plus bits.', 'Time & Math', 'kb mb gb kib mib bytes storage'],
-  ['Compound Interest', 'compound-interest-calculator', 'Future value with a compounding frequency and regular contributions.', 'Time & Math', 'investment savings growth apy'],
-  ['Discount Calculator', 'discount-calculator', 'Final price, savings, and tax from a list price and a discount.', 'Time & Math', 'sale percent off tax vat price'],
-  ['Bill Splitter', 'bill-splitter', 'Split a bill with tip, tax, and rounding across any number of people.', 'Time & Math', 'tip share expense dinner group'],
+  ['Unix Timestamp Converter', 'unix-timestamp-converter', 'Convert epoch times to dates and back.', 'Time & Math', 'epoch date iso utc now'],
+  ['Cron Parser', 'cron-parser', 'Explain cron and list the next runs.', 'Time & Math', 'crontab schedule job next fire'],
+  ['World Clock', 'world-clock', 'Live time across your timezones.', 'Time & Math', 'timezone utc cities gmt'],
+  ['Timezone Converter', 'timezone-converter', 'See one instant in every timezone.', 'Time & Math', 'meeting schedule utc convert'],
+  ['Date Calculator', 'date-calculator', 'Add, subtract, and diff dates.', 'Time & Math', 'days between add subtract business working'],
+  ['Age Calculator', 'age-calculator', 'Exact age and the next birthday.', 'Time & Math', 'birthday dob years old'],
+  ['Stopwatch & Timer', 'stopwatch-timer', 'Stopwatch with laps, and a countdown.', 'Time & Math', 'countdown lap chronometer alarm'],
+  ['Pomodoro Timer', 'pomodoro', 'Focus and break intervals with a chime.', 'Time & Math', 'focus productivity intervals break'],
+  ['Number Base Converter', 'number-base-converter', 'Convert between any bases from 2 to 36.', 'Time & Math', 'radix hex binary bitwise convert'],
+  ['Percentage Calculator', 'percentage-calculator', 'Four percentage problems, side by side.', 'Time & Math', 'percent increase decrease of change'],
+  ['Data Size Converter', 'data-size-converter', 'Convert bytes across KB, KiB, and bits.', 'Time & Math', 'kb mb gb kib mib bytes storage'],
+  ['Compound Interest', 'compound-interest-calculator', 'Future value with regular contributions.', 'Time & Math', 'investment savings growth apy'],
+  ['Discount Calculator', 'discount-calculator', 'Final price, savings, and tax.', 'Time & Math', 'sale percent off tax vat price'],
+  ['Bill Splitter', 'bill-splitter', 'Split a bill with tip and tax.', 'Time & Math', 'tip share expense dinner group'],
 
   // --- Images & Media ----------------------------------------------------
-  ['Image Compressor', 'image-optimizer', 'Resize and re-encode to JPEG, PNG, or WebP with a live size comparison.', 'Images & Media', 'convert optimize webp resize compress format'],
-  ['Image Cropper & Rotator', 'image-cropper-rotate', 'Rotate, flip, and crop to a preset or custom aspect ratio.', 'Images & Media', 'transform flip square thumbnail'],
-  ['Image Merger', 'image-merger', 'Stitch images vertically, horizontally, or into a grid.', 'Images & Media', 'combine stitch collage join'],
-  ['Colour Palette from Image', 'image-color-palette', 'Extract the dominant colours of an image with their share of pixels.', 'Images & Media', 'color extract dominant swatch theme'],
-  ['EXIF Wiper', 'exif-wiper', 'Strip GPS coordinates and camera metadata from a photo.', 'Images & Media', 'metadata privacy gps strip clean'],
-  ['Base64 Image Converter', 'base64-image-viewer', 'Preview a data URI, or turn an image file into one for CSS.', 'Images & Media', 'data uri inline encode preview'],
-  ['Screen Recorder', 'screen-recorder', 'Record a screen, window, or tab to a WebM file.', 'Images & Media', 'capture video screencast'],
-  ['Voice Recorder', 'sound-recorder', 'Record microphone audio and export it as WebM or WAV.', 'Images & Media', 'audio mic wav record voice']
+  ['Image Compressor', 'image-optimizer', 'Resize and re-encode images smaller.', 'Images & Media', 'convert optimize webp resize compress format'],
+  ['Image Cropper & Rotator', 'image-cropper-rotate', 'Rotate, flip, and crop an image.', 'Images & Media', 'transform flip square thumbnail'],
+  ['Image Merger', 'image-merger', 'Stitch images into a strip or grid.', 'Images & Media', 'combine stitch collage join'],
+  ['Colour Palette from Image', 'image-color-palette', 'Extract an image\'s dominant colours.', 'Images & Media', 'color extract dominant swatch theme'],
+  ['EXIF Viewer & Wiper', 'exif-wiper', 'Read a photo\'s EXIF and GPS, then strip it.', 'Images & Media', 'metadata privacy gps strip clean view read exif location'],
+  ['Base64 Image Converter', 'base64-image-viewer', 'Preview data URIs, or make one.', 'Images & Media', 'data uri inline encode preview'],
+  ['Screen Recorder', 'screen-recorder', 'Record your screen to a WebM file.', 'Images & Media', 'capture video screencast'],
+  ['Voice Recorder', 'sound-recorder', 'Record audio as WebM or WAV.', 'Images & Media', 'audio mic wav record voice']
 ];
 
 /** Old URLs keep working after renames and merges. */
@@ -183,12 +204,12 @@ const store = {
 };
 
 const FAV_KEY = 'devkit:favorites';
-const RECENT_KEY = 'devkit:recent';
 const THEME_KEY = 'devkit:theme';
-const RECENT_MAX = 6;
 
 let favorites = (store.read(FAV_KEY, []) || []).filter(s => BY_SLUG.has(s));
-let recents = (store.read(RECENT_KEY, []) || []).filter(s => BY_SLUG.has(s));
+
+/* 'Recently used' was folded into Saved; clear the key it left behind. */
+try { localStorage.removeItem('devkit:recent'); } catch (e) { /* private mode */ }
 
 const isFav = slug => favorites.includes(slug);
 
@@ -196,11 +217,6 @@ function toggleFav(slug) {
   favorites = isFav(slug) ? favorites.filter(s => s !== slug) : [slug, ...favorites];
   store.write(FAV_KEY, favorites);
   return isFav(slug);
-}
-
-function pushRecent(slug) {
-  recents = [slug, ...recents.filter(s => s !== slug)].slice(0, RECENT_MAX);
-  store.write(RECENT_KEY, recents);
 }
 
 /** Teardown callbacks for the tool currently on screen. */
@@ -1984,7 +2000,398 @@ function parseUserAgent(ua) {
 
 // --- Standard tool specifications ---------------------------------------
 
+/* The 27 Windows-1252 bytes 0x80-0x9F that map to characters outside Latin-1.
+   Needed to reverse mojibake that came through a cp1252 decoder. */
+const CP1252_REVERSE = {
+  '\u20AC': 0x80, '\u201A': 0x82, '\u0192': 0x83, '\u201E': 0x84, '\u2026': 0x85,
+  '\u2020': 0x86, '\u2021': 0x87, '\u02C6': 0x88, '\u2030': 0x89, '\u0160': 0x8A,
+  '\u2039': 0x8B, '\u0152': 0x8C, '\u017D': 0x8E, '\u2018': 0x91, '\u2019': 0x92,
+  '\u201C': 0x93, '\u201D': 0x94, '\u2022': 0x95, '\u2013': 0x96, '\u2014': 0x97,
+  '\u02DC': 0x98, '\u2122': 0x99, '\u0161': 0x9A, '\u203A': 0x9B, '\u0153': 0x9C,
+  '\u017E': 0x9E, '\u0178': 0x9F
+};
+
 const SPECS = {
+  'jsonl-converter': {
+    outputLang: 'json',
+    filename: 'converted.jsonl',
+    sample: '[\n  {"id": 1, "event": "signup", "ok": true},\n  {"id": 2, "event": "login", "ok": false}\n]',
+    controls: [
+      { id: 'dir', type: 'select', label: 'Direction', options: [['to-jsonl', 'JSON array → JSON Lines'], ['to-json', 'JSON Lines → JSON array']] },
+      { id: 'indent', type: 'select', label: 'Array indent', options: INDENT_OPTIONS }
+    ],
+    sampleFor: o => (o.dir === 'to-json'
+      ? '{"id": 1, "event": "signup", "ok": true}\n{"id": 2, "event": "login", "ok": false}'
+      : '[\n  {"id": 1, "event": "signup", "ok": true},\n  {"id": 2, "event": "login", "ok": false}\n]'),
+    run(input, o) {
+      if (!input.trim()) return '';
+      if (o.dir === 'to-json') {
+        const lines = input.split('\n').map(l => l.trim()).filter(Boolean);
+        const out = lines.map((line, i) => {
+          try { return JSON.parse(line); }
+          catch (e) { throw new Error(`Line ${i + 1} is not valid JSON: ${e.message}`); }
+        });
+        return {
+          text: JSON.stringify(out, null, indentOf(o.indent)),
+          note: `${out.length} record${out.length === 1 ? '' : 's'}`
+        };
+      }
+      const data = parseJsonOrThrow(input);
+      const list = Array.isArray(data) ? data : [data];
+      /* One record per line, each compact — that is the whole point of JSONL,
+         so indent never applies in this direction. */
+      return {
+        text: list.map(r => JSON.stringify(r)).join('\n'),
+        note: `${list.length} line${list.length === 1 ? '' : 's'}`
+      };
+    }
+  },
+
+  'hex-viewer': {
+    filename: 'hexdump.txt',
+    inputLabel: 'Text or hex',
+    sample: 'DevKit — héllo\tworld\n',
+    controls: [
+      { id: 'from', type: 'select', label: 'Input is', options: [['text', 'Text (UTF-8)'], ['hex', 'Hex bytes'], ['base64', 'Base64']] },
+      { id: 'width', type: 'select', label: 'Bytes per row', options: [['16', '16'], ['8', '8'], ['32', '32']] }
+    ],
+    run(input, o) {
+      if (!input) return '';
+      let bytes;
+      if (o.from === 'text') bytes = new TextEncoder().encode(input);
+      else if (o.from === 'base64') {
+        try { bytes = base64ToBytes(input.replace(/\s+/g, '')); }
+        catch (e) { throw new Error('Not valid Base64.'); }
+      } else {
+        const clean = input.replace(/0x/gi, '').replace(/[\s,:-]+/g, '');
+        if (!/^[0-9a-f]*$/i.test(clean)) throw new Error('Hex may only contain 0-9, a-f, and separators.');
+        if (clean.length % 2) throw new Error('Hex needs an even number of digits.');
+        bytes = new Uint8Array(clean.match(/../g) ? clean.match(/../g).map(x => parseInt(x, 16)) : []);
+      }
+
+      const width = Number(o.width);
+      const rows = [];
+      for (let i = 0; i < bytes.length; i += width) {
+        const slice = bytes.subarray(i, i + width);
+        const hex = Array.from(slice, b => b.toString(16).padStart(2, '0')).join(' ');
+        // Non-printable and non-ASCII bytes show as '.', as in xxd.
+        const ascii = Array.from(slice, b => (b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : '.')).join('');
+        rows.push(`${i.toString(16).padStart(8, '0')}  ${hex.padEnd(width * 3 - 1)}  |${ascii}|`);
+      }
+      return {
+        text: rows.join('\n'),
+        note: `${fmtNum(bytes.length)} bytes${o.from === 'text' && bytes.length !== input.length ? ` from ${fmtNum(input.length)} chars` : ''}`
+      };
+    }
+  },
+
+  'uri-batch-decoder': {
+    filename: 'decoded.txt',
+    inputLabel: 'One value per line',
+    sample: 'https%3A%2F%2Fexample.com%2Fsearch%3Fq%3Dhello%2Bworld\nname%3DAda%20Lovelace%26role%3Dengineer\n%E2%9C%93%20done',
+    controls: [
+      { id: 'mode', type: 'select', label: 'Mode', options: [['decode', 'Decode'], ['encode', 'Encode']] },
+      { id: 'plus', type: 'check', label: 'Treat + as space', value: true },
+      { id: 'repeat', type: 'check', label: 'Decode until stable' }
+    ],
+    run(input, o) {
+      if (!input.trim()) return '';
+      const lines = input.split('\n');
+      let changed = 0;
+      const out = lines.map(line => {
+        if (!line.trim()) return '';
+        try {
+          if (o.mode === 'encode') {
+            const enc = encodeURIComponent(line);
+            if (enc !== line) changed++;
+            return enc;
+          }
+          let value = o.plus ? line.replace(/\+/g, ' ') : line;
+          let next = decodeURIComponent(value);
+          /* Double-encoded values are common in logs; loop with a cap so a
+             string of literal '%25' cannot spin forever. */
+          if (o.repeat) {
+            for (let i = 0; i < 5 && /%[0-9a-f]{2}/i.test(next); i++) {
+              const again = decodeURIComponent(o.plus ? next.replace(/\+/g, ' ') : next);
+              if (again === next) break;
+              next = again;
+            }
+          }
+          if (next !== line) changed++;
+          return next;
+        } catch (e) {
+          return `⚠ ${line}  (not valid percent-encoding)`;
+        }
+      }).join('\n');
+      const total = lines.filter(l => l.trim()).length;
+      return { text: out, note: `${changed} of ${total} line${total === 1 ? '' : 's'} changed` };
+    }
+  },
+
+  'encoding-fixer': {
+    filename: 'fixed.txt',
+    inputLabel: 'Mojibake text',
+    /* Real mojibake: these are the exact characters a cp1252 decoder produces
+       from UTF-8 bytes, so the sample actually round-trips. */
+    sample: 'Caf\u00C3\u00A9 d\u00C3\u00A9j\u00C3\u00A0 vu \u00E2\u20AC\u201D na\u00C3\u00AFve r\u00C3\u00A9sum\u00C3\u00A9\n'
+      + '\u00C3\u0153nicode: \u00E6\u2014\u00A5\u00E6\u0153\u00AC\u00E8\u00AA\u017E \u00E2\u0153\u201C\n'
+      + 'an em\u00E2\u20AC\u201Cdash and \u00C2\u00A0 a hard space',
+    controls: [
+      { id: 'mode', type: 'select', label: 'Repair', options: [['auto', 'Auto-detect'], ['latin1', 'UTF-8 read as Latin-1'], ['cp1252', 'UTF-8 read as Windows-1252']] }
+    ],
+    run(input, o) {
+      if (!input) return '';
+      /* Mojibake happens when UTF-8 bytes are decoded as a single-byte
+         codepage. Reverse it: map each character back to one byte, then
+         decode those bytes as UTF-8. */
+      const repair = (text, codepage) => {
+        const bytes = new Uint8Array(text.length);
+        for (let i = 0; i < text.length; i++) {
+          const code = text.codePointAt(i);
+          if (code > 0xff) {
+            if (codepage !== 'cp1252') return null;
+            const win = CP1252_REVERSE[text[i]];
+            if (win === undefined) return null;
+            bytes[i] = win;
+          } else {
+            bytes[i] = code;
+          }
+        }
+        try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+        catch (e) { return null; }
+      };
+
+      const order = o.mode === 'auto' ? ['cp1252', 'latin1'] : [o.mode];
+      for (const cp of order) {
+        const fixed = repair(input, cp);
+        if (fixed && fixed !== input) {
+          const suspects = (input.match(/[ÃÂâ€]/g) || []).length;
+          return { text: fixed, note: `repaired as ${cp === 'cp1252' ? 'Windows-1252' : 'Latin-1'}${suspects ? `, ${suspects} suspect chars` : ''}` };
+        }
+      }
+      const hasSuspects = /Ã.|â€|Â./.test(input);
+      return {
+        text: input,
+        note: hasSuspects ? 'looks damaged but no clean repair found' : 'already valid — nothing to repair'
+      };
+    }
+  },
+
+  'jwk-decoder': {
+    outputLang: 'json',
+    filename: 'jwk-report.json',
+    inputLabel: 'JWK or JWKS',
+    sample: '{\n  "keys": [\n    {\n      "kty": "RSA",\n      "kid": "2024-signing",\n      "use": "sig",\n      "alg": "RS256",\n      "n": "sXchYIyaOtRrTsuF3rl0mFvhTdT6zqcZ3zaLtqnhY-QDDAsPFdMkTGKzGCbDDWXH8kMDcRSXlbNjbT5H-hxJ0Fdlqy5nAHUkVBHhOxJPMBnCmZUnXCEA0dxOaCkOZgQqmRW-3HzS1IWKmYnvbNhpTMDDZMTBHTFcFRPMGDCbBHRMdKQCFPYQaWmMPGRLPFCPEYFEsIYNKZJmMDkKPKtLQvBBOFmYNMBQEuFDhRZsWJKGkAyQrYCPCMFDqMBZKQBaWQbBNaMBhFRQPFNMWSFCPHRYQKGCJDmMFPCEBEDhQRPYCFMKBGNAQFYRMPKCBHDQNFEMYPRBGKCQADFHMPNYBERQKCGFDMPHNAYBQRECKFGMDPHNYABQRECKGFMDPHNYABQRECKGFMDPHNYAB",\n      "e": "AQAB"\n    }\n  ]\n}',
+    controls: [],
+    run(input) {
+      const data = parseJsonOrThrow(input);
+      const keys = Array.isArray(data.keys) ? data.keys : [data];
+      if (!keys.length || typeof keys[0] !== 'object') throw new Error('Expected a JWK object or a JWKS with a "keys" array.');
+
+      const b64uLen = s => {
+        const clean = String(s || '').replace(/[-_]/g, m => (m === '-' ? '+' : '/')).replace(/=+$/, '');
+        return Math.floor(clean.length * 3 / 4);
+      };
+
+      const report = keys.map((k, i) => {
+        if (!k || typeof k !== 'object') throw new Error(`Key ${i + 1} is not an object.`);
+        const out = {
+          kid: k.kid || '(none)',
+          kty: k.kty || '(missing)',
+          use: k.use || '(unspecified)',
+          alg: k.alg || '(unspecified)',
+        };
+        if (k.kty === 'RSA') {
+          out.modulusBits = b64uLen(k.n) * 8;
+          out.exponent = k.e === 'AQAB' ? '65537 (AQAB)' : k.e;
+          if (out.modulusBits && out.modulusBits < 2048) out.warning = 'RSA modulus under 2048 bits is considered weak';
+        } else if (k.kty === 'EC') {
+          out.curve = k.crv || '(missing)';
+          out.coordinateBytes = b64uLen(k.x);
+        } else if (k.kty === 'oct') {
+          out.secretBytes = b64uLen(k.k);
+          if (out.secretBytes && out.secretBytes < 32) out.warning = 'Symmetric key under 32 bytes is weak for HS256';
+        }
+        /* A private component in a published JWKS is a serious leak, so it is
+           called out rather than printed. */
+        const priv = ['d', 'p', 'q', 'dp', 'dq', 'qi'].filter(f => k[f]);
+        if (priv.length) out.PRIVATE_KEY_MATERIAL = `present (${priv.join(', ')}) — never publish this`;
+        return out;
+      });
+
+      const warnings = report.filter(r => r.warning || r.PRIVATE_KEY_MATERIAL).length;
+      return {
+        text: JSON.stringify(report.length === 1 ? report[0] : report, null, 2),
+        note: `${report.length} key${report.length === 1 ? '' : 's'}${warnings ? `, ${warnings} with warnings` : ''}`
+      };
+    }
+  },
+
+  'id-timestamp-extractor': {
+    filename: 'id-times.txt',
+    inputLabel: 'One ID per line',
+    sample: '01ARZ3NDEKTSV4RRFFQ69G5FAV\n018f3a4b-7c2e-7000-8000-1234567890ab\n1735689600000',
+    controls: [
+      { id: 'tz', type: 'select', label: 'Show as', options: [['local', 'Local time'], ['utc', 'UTC']] }
+    ],
+    run(input, o) {
+      if (!input.trim()) return '';
+      const fmt = ms => {
+        const d = new Date(ms);
+        if (Number.isNaN(d.getTime())) return 'out of range';
+        return o.tz === 'utc' ? d.toISOString() : d.toLocaleString();
+      };
+
+      const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+      const lines = input.split('\n').map(l => l.trim()).filter(Boolean);
+      let found = 0;
+      const out = lines.map(id => {
+        // ULID: 26 chars of Crockford base32, first 10 are a 48-bit ms timestamp.
+        if (/^[0-9A-HJKMNP-TV-Z]{26}$/i.test(id)) {
+          let ms = 0;
+          for (const ch of id.slice(0, 10).toUpperCase()) {
+            const v = B32.indexOf(ch);
+            if (v < 0) return `${id}\n  not a valid ULID`;
+            ms = ms * 32 + v;
+          }
+          found++;
+          return `${id}\n  ULID · ${fmt(ms)}`;
+        }
+        // UUID v7: 48-bit big-endian ms in the first 12 hex digits. v1 counts
+        // 100ns ticks from 1582 in a rearranged layout.
+        const uuid = /^([0-9a-f]{8})-([0-9a-f]{4})-([1-7])([0-9a-f]{3})-([0-9a-f]{4})-([0-9a-f]{12})$/i.exec(id);
+        if (uuid) {
+          const version = Number(uuid[3]);
+          if (version === 7) {
+            const ms = parseInt(uuid[1] + uuid[2], 16);
+            found++;
+            return `${id}\n  UUID v7 · ${fmt(ms)}`;
+          }
+          if (version === 1) {
+            const ticks = BigInt('0x' + uuid[4] + uuid[2] + uuid[1]);
+            const ms = Number(ticks / 10000n - 12219292800000n);
+            found++;
+            return `${id}\n  UUID v1 · ${fmt(ms)}`;
+          }
+          return `${id}\n  UUID v${version} · random or name-based, carries no timestamp`;
+        }
+        // Bare epoch value: seconds, milliseconds, or microseconds.
+        if (/^\d{10}$/.test(id)) { found++; return `${id}\n  epoch seconds · ${fmt(Number(id) * 1000)}`; }
+        if (/^\d{13}$/.test(id)) { found++; return `${id}\n  epoch millis · ${fmt(Number(id))}`; }
+        if (/^\d{16}$/.test(id)) { found++; return `${id}\n  epoch micros · ${fmt(Number(id) / 1000)}`; }
+        return `${id}\n  unrecognised format`;
+      }).join('\n\n');
+      return { text: out, note: `${found} of ${lines.length} carried a timestamp` };
+    }
+  },
+
+  'cache-header-calculator': {
+    filename: 'cache-headers.txt',
+    noInput: true,
+    controls: [
+      { id: 'kind', type: 'select', label: 'Asset type', options: [
+        ['immutable', 'Fingerprinted asset (app.a1b2c3.js)'],
+        ['html', 'HTML document'],
+        ['api', 'API / JSON response'],
+        ['private', 'Per-user private response'],
+        ['never', 'Never cache']
+      ] },
+      { id: 'maxage', type: 'text', label: 'max-age', value: '31536000', width: '110px' },
+      { id: 'swr', type: 'text', label: 'stale-while-revalidate', value: '86400', width: '110px' },
+      { id: 'cdn', type: 'check', label: 'Separate CDN TTL' }
+    ],
+    run(_input, o) {
+      const secs = Math.max(0, Math.floor(Number(o.maxage) || 0));
+      const swr = Math.max(0, Math.floor(Number(o.swr) || 0));
+      const human = s => {
+        if (!s) return '0 (no caching)';
+        const units = [['year', 31536000], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
+        const parts = [];
+        let left = s;
+        for (const [name, size] of units) {
+          const n = Math.floor(left / size);
+          if (n) { parts.push(`${n} ${name}${n === 1 ? '' : 's'}`); left -= n * size; }
+          if (parts.length === 2) break;
+        }
+        return parts.join(', ');
+      };
+
+      const presets = {
+        immutable: {
+          header: `public, max-age=${secs}, immutable`,
+          why: 'The filename changes when the content changes, so the response can be cached forever. "immutable" also stops revalidation on reload.'
+        },
+        html: {
+          header: `public, max-age=0, must-revalidate${swr ? `, stale-while-revalidate=${swr}` : ''}`,
+          why: 'HTML is the entry point that references fingerprinted assets, so it must always be revalidated or users get a stale app shell.'
+        },
+        api: {
+          header: `public, max-age=${secs}${swr ? `, stale-while-revalidate=${swr}` : ''}`,
+          why: 'A short max-age absorbs traffic spikes; stale-while-revalidate serves the old body while a fresh one is fetched in the background.'
+        },
+        private: {
+          header: `private, max-age=${secs}, must-revalidate`,
+          why: '"private" keeps the response out of shared caches and CDNs — required for anything user-specific.'
+        },
+        never: {
+          header: 'no-store',
+          why: '"no-store" is the only directive that truly prevents storage. "no-cache" still stores the response, it just revalidates first.'
+        }
+      };
+
+      const p = presets[o.kind];
+      const lines = [
+        `Cache-Control: ${p.header}`,
+        o.cdn && o.kind !== 'never' ? `CDN-Cache-Control: public, max-age=${secs * 2}` : '',
+        o.kind === 'never' ? 'Pragma: no-cache' : '',
+        '',
+        `# Browser cache lifetime: ${o.kind === 'never' ? 'none' : human(secs)}`,
+        swr && ['api', 'html'].includes(o.kind) ? `# Serves stale for up to ${human(swr)} while revalidating` : '',
+        '',
+        `# ${p.why}`
+      ].filter(Boolean);
+
+      return { text: lines.join('\n'), note: o.kind === 'never' ? 'no-store' : human(secs) };
+    }
+  },
+
+  'editorconfig-generator': {
+    filename: '.editorconfig',
+    noInput: true,
+    controls: [
+      { id: 'indent', type: 'select', label: 'Indent', options: [['space2', '2 spaces'], ['space4', '4 spaces'], ['tab', 'Tabs']] },
+      { id: 'eol', type: 'select', label: 'Line endings', options: [['lf', 'LF (Unix)'], ['crlf', 'CRLF (Windows)']] },
+      { id: 'quotes', type: 'select', label: 'Web stack', options: [['js', 'JS / TS'], ['py', 'Python'], ['go', 'Go'], ['none', 'None']] },
+      { id: 'md', type: 'check', label: 'Keep Markdown trailing spaces', value: true }
+    ],
+    run(_input, o) {
+      const useTab = o.indent === 'tab';
+      const size = o.indent === 'space4' ? 4 : 2;
+      const block = [
+        '# EditorConfig — https://editorconfig.org',
+        'root = true',
+        '',
+        '[*]',
+        `indent_style = ${useTab ? 'tab' : 'space'}`,
+        `indent_size = ${size}`,
+        `end_of_line = ${o.eol}`,
+        'charset = utf-8',
+        'trim_trailing_whitespace = true',
+        'insert_final_newline = true'
+      ];
+
+      /* Markdown uses two trailing spaces as a hard line break, so trimming
+         them silently changes rendered output. */
+      if (o.md) block.push('', '[*.md]', 'trim_trailing_whitespace = false');
+      block.push('', '[*.{yml,yaml,json}]', 'indent_style = space', 'indent_size = 2');
+      if (o.quotes === 'py') block.push('', '[*.py]', 'indent_style = space', 'indent_size = 4', 'max_line_length = 88');
+      if (o.quotes === 'go') block.push('', '[*.go]', 'indent_style = tab', 'indent_size = 4');
+      if (o.quotes === 'js') block.push('', '[*.{js,jsx,ts,tsx,css,scss}]', 'indent_style = space', `indent_size = ${size}`);
+      block.push('', '[Makefile]', 'indent_style = tab');
+      return { text: block.join('\n'), note: `${useTab ? 'tabs' : `${size} spaces`}, ${o.eol.toUpperCase()}` };
+    }
+  },
+
   'json-formatter': {
     outputLang: 'json',
     filename: 'formatted.json',
@@ -2545,6 +2952,92 @@ const SPECS = {
  * Render a standard tool: toolbar of declared controls, input pane, live
  * output pane, and the shared copy/download/clear actions.
  */
+/**
+ * Minimal syntax highlighting for the output pane.
+ *
+ * Each language is a list of [regex, class] rules applied in one pass with a
+ * combined pattern, so a match is never re-scanned by a later rule (which is
+ * what makes naive multi-pass highlighters corrupt strings containing keywords).
+ * Everything is escaped as it is emitted, so the input is never trusted.
+ */
+const HL_RULES = {
+  json: [
+    ['key', /"(?:[^"\\]|\\.)*"(?=\s*:)/],
+    ['str', /"(?:[^"\\]|\\.)*"/],
+    ['num', /-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b/],
+    ['bool', /\b(?:true|false)\b/],
+    ['null', /\bnull\b/],
+    ['punct', /[{}[\],:]/],
+  ],
+  ts: [
+    ['comment', /\/\/[^\n]*|\/\*[\s\S]*?\*\//],
+    ['str', /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/],
+    ['kw', /\b(?:interface|type|export|extends|readonly|const|enum|namespace|declare|import|from|as)\b/],
+    ['bool', /\b(?:string|number|boolean|null|undefined|any|unknown|never|void|Array|Record|Date)\b/],
+    ['num', /\b\d+(?:\.\d+)?\b/],
+    ['punct', /[{}[\]<>();,:|?]/],
+  ],
+  sql: [
+    ['comment', /--[^\n]*|\/\*[\s\S]*?\*\//],
+    ['str', /'(?:[^'\\]|\\.|'')*'/],
+    ['kw', /\b(?:SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|CROSS|ON|AND|OR|NOT|NULL|IS|IN|AS|ORDER|GROUP|BY|HAVING|LIMIT|OFFSET|UNION|ALL|DISTINCT|CASE|WHEN|THEN|ELSE|END|CREATE|TABLE|ALTER|DROP|INDEX|VIEW|WITH|RETURNING|ASC|DESC|BETWEEN|LIKE|EXISTS|COUNT|SUM|AVG|MIN|MAX)\b/i],
+    ['num', /\b\d+(?:\.\d+)?\b/],
+    ['punct', /[(),;.*=<>!+-]/],
+  ],
+  css: [
+    ['comment', /\/\*[\s\S]*?\*\//],
+    ['str', /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/],
+    ['kw', /@[\w-]+|:root\b|![\w-]+/],
+    ['key', /[.#]?[\w-]+(?=\s*\{)|&[\w-]*/],
+    ['prop', /\b[a-z-]+(?=\s*:)/],
+    ['num', /-?\b\d*\.?\d+(?:px|rem|em|%|vh|vw|s|ms|deg|fr|ch|pt)?\b|#[0-9a-fA-F]{3,8}\b/],
+    ['punct', /[{}();:,]/],
+  ],
+  xml: [
+    ['comment', /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/],
+    ['decl', /<[?!][^>]*>/],
+    ['tag', /<\/?[\w:.-]+/],
+    ['str', /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/],
+    ['prop', /[\w:.-]+(?==)/],
+    ['punct', /\/?>/],
+  ],
+};
+
+/** Build (and cache) one combined regex per language. */
+const HL_CACHE = new Map();
+function hlPattern(lang) {
+  if (HL_CACHE.has(lang)) return HL_CACHE.get(lang);
+  const rules = HL_RULES[lang];
+  if (!rules) return null;
+  const pattern = new RegExp(rules.map(([, re]) => `(${re.source})`).join('|'),
+    rules.some(([, re]) => re.flags.includes('i')) ? 'gi' : 'g');
+  const entry = { pattern, classes: rules.map(([cls]) => cls) };
+  HL_CACHE.set(lang, entry);
+  return entry;
+}
+
+/**
+ * Highlight `text` as `lang`, returning HTML. Falls back to plain escaped text
+ * for an unknown language, and for very large payloads where the extra DOM
+ * costs more than the readability is worth.
+ */
+function highlightCode(text, lang) {
+  const entry = lang && hlPattern(lang);
+  if (!entry || text.length > 200000) return esc(text);
+  let out = '';
+  let last = 0;
+  entry.pattern.lastIndex = 0;
+  let m;
+  while ((m = entry.pattern.exec(text)) !== null) {
+    // A zero-length match would spin forever; step past it.
+    if (m[0] === '') { entry.pattern.lastIndex++; continue; }
+    const cls = entry.classes[m.slice(1).findIndex(g => g !== undefined)];
+    out += esc(text.slice(last, m.index)) + `<span class="t-${cls}">${esc(m[0])}</span>`;
+    last = m.index + m[0].length;
+  }
+  return out + esc(text.slice(last));
+}
+
 function renderStandardTool(tool) {
   const spec = SPECS[tool.slug];
   const controls = spec.controls || [];
@@ -2623,7 +3116,8 @@ function renderStandardTool(tool) {
       const text = typeof result === 'string' ? result : result.text;
       const note = typeof result === 'string' ? '' : result.note || '';
       outputEl.classList.remove('is-error');
-      outputEl.textContent = text;
+      if (spec.outputLang) outputEl.innerHTML = highlightCode(text, spec.outputLang);
+      else outputEl.textContent = text;
       outMeta.innerHTML = note ? h`<span class="pill neutral">${note}</span>` : '';
     } catch (err) {
       outputEl.classList.add('is-error');
@@ -3315,7 +3809,7 @@ RENDERERS['case-converter'] = tool => {
       <div class="field-row" style="margin-top:10px">
         <label class="check"><input type="checkbox" id="caseLines"> Convert each line separately</label>
       </div>
-      <div class="kv-grid" id="caseGrid" style="margin-top:14px"></div>
+      <div class="case-list" id="caseGrid"></div>
     </div>
   `);
 
@@ -3328,16 +3822,17 @@ RENDERERS['case-converter'] = tool => {
       ? input.value.split('\n').map(l => (l.trim() ? fn(splitWords(l)) : '')).join('\n')
       : fn(splitWords(input.value)));
 
+    /* One row per style, label left and value right, so the whole set reads as
+       a single scannable column rather than a grid the eye has to hunt. */
     grid.innerHTML = CASE_STYLES.map(([label, fn]) => {
       let value = '';
       try { value = apply(fn); } catch (e) { value = ''; }
+      const multiline = value.includes('\n');
       return h`
-        <div class="kv">
-          <div class="kv-head">
-            <span class="label">${label}</span>
-            <button class="button tiny" data-copy="${value}">Copy</button>
-          </div>
-          <div class="kv-value">${value || '—'}</div>
+        <div class="case-row${multiline ? ' is-multiline' : ''}">
+          <span class="case-label">${label}</span>
+          <code class="case-value">${value || '—'}</code>
+          <button class="button tiny case-copy" data-copy="${value}" aria-label="Copy ${label}">Copy</button>
         </div>`;
     }).join('');
     bindCopyButtons(grid);
@@ -5744,6 +6239,22 @@ RENDERERS['url-parser'] = tool => {
 // --- DNS Lookup ----------------------------------------------------------
 
 const DNS_TYPES = { 1: 'A', 2: 'NS', 5: 'CNAME', 6: 'SOA', 12: 'PTR', 15: 'MX', 16: 'TXT', 28: 'AAAA', 33: 'SRV', 257: 'CAA' };
+const DNS_STATUS = { 0: 'NOERROR', 1: 'FORMERR', 2: 'SERVFAIL', 3: 'NXDOMAIN — no such domain', 5: 'REFUSED' };
+
+/* A browser cannot open a socket to port 53, so every lookup goes through a
+   DNS-over-HTTPS resolver. Cloudflare and Google are the two public ones that
+   answer cross-origin fetches; the choice is a second opinion, not a feature. */
+const DNS_RESOLVERS = {
+  cloudflare: 'https://cloudflare-dns.com/dns-query',
+  google: 'https://dns.google/resolve',
+};
+
+/* The record sets a "check everything" run pulls, in report order. */
+const DNS_REPORT_TYPES = ['A', 'AAAA', 'MX', 'NS', 'TXT', 'SOA', 'CAA'];
+
+/* Selectors worth trying for DKIM: there is no way to enumerate them over DNS,
+   so we probe the handful the big senders actually use. */
+const DKIM_SELECTORS = ['default', 'google', 'selector1', 'selector2', 'k1', 'mail', 's1', 's2'];
 
 RENDERERS['dns-lookup'] = tool => {
   renderToolShell(tool, h`
@@ -5754,33 +6265,40 @@ RENDERERS['dns-lookup'] = tool => {
           <input class="control mono" id="dnsName" value="github.com" placeholder="example.com">
         </div>
         <div class="field narrow">
-          <label for="dnsType">Record type</label>
-          <select class="control" id="dnsType">
-            <option>A</option><option>AAAA</option><option>CNAME</option><option>MX</option>
-            <option>TXT</option><option>NS</option><option>SOA</option><option>CAA</option><option>SRV</option>
-          </select>
-        </div>
-        <div class="field narrow">
           <label for="dnsResolver">Resolver</label>
           <select class="control" id="dnsResolver">
-            <option value="https://cloudflare-dns.com/dns-query">Cloudflare</option>
-            <option value="https://dns.google/resolve">Google</option>
+            <option value="cloudflare">Cloudflare</option>
+            <option value="google">Google</option>
+            <option value="both">Compare both</option>
           </select>
         </div>
-        <button class="button primary" id="dnsGo" style="height:34px">Look up</button>
+        <button class="button primary" id="dnsGo" style="height:34px">Run check</button>
       </div>
-      <p style="margin:10px 0 0;font-size:12px;color:var(--muted)">
-        This is the only tool other than My IP that leaves your browser: the domain you type is sent
-        to the resolver you pick, over DNS-over-HTTPS.
+      <div class="dns-modes" role="tablist" aria-label="Check type">
+        <button class="dns-mode is-active" id="dnsModeAll" role="tab" aria-selected="true" data-mode="all">Domain health</button>
+        <button class="dns-mode" id="dnsModeEmail" role="tab" aria-selected="false" data-mode="email">Email (SPF / DMARC / DKIM)</button>
+        <button class="dns-mode" id="dnsModeSingle" role="tab" aria-selected="false" data-mode="single">Single record</button>
+        <span class="spacer"></span>
+        <select class="control dns-type-select" id="dnsType" aria-label="Record type" hidden>
+          <option>A</option><option>AAAA</option><option>CNAME</option><option>MX</option>
+          <option>TXT</option><option>NS</option><option>SOA</option><option>CAA</option><option>SRV</option>
+        </select>
+      </div>
+      <p class="dns-note">
+        A browser cannot talk to port 53, so queries go through a public DNS-over-HTTPS resolver —
+        that is the only reason this picker exists. <strong>Compare both</strong> queries Cloudflare and
+        Google together and flags any disagreement, which is how you spot a change still propagating.
+        The domain you type is sent to the resolver; nothing else leaves your browser. Blacklist, SMTP,
+        and open-relay tests need a raw port 25 connection, so they are not offered here.
       </p>
     </div>
     <div class="pane-head" style="border-top:1px solid var(--line)">
-      <span>Records</span>
+      <span id="dnsPaneTitle">Report</span>
       <span class="spacer"></span>
       <span id="dnsStatus"></span>
       <button class="button tiny" id="dnsRaw" aria-pressed="false">Raw JSON</button>
     </div>
-    <div id="dnsOut" class="output" style="min-height:240px;font-family:var(--font-sans);font-size:13.5px"></div>
+    <div id="dnsOut" class="output dns-out"></div>
   `);
 
   const name = $('#dnsName');
@@ -5789,67 +6307,385 @@ RENDERERS['dns-lookup'] = tool => {
   const out = $('#dnsOut');
   const status = $('#dnsStatus');
   const rawBtn = $('#dnsRaw');
-  let lastData = null;
+  const paneTitle = $('#dnsPaneTitle');
+  const modeButtons = $$('.dns-mode');
+
+  let mode = 'all';
+  let lastRaw = null;
+  let lastRender = null;
   let showRaw = false;
+  let runId = 0;
 
-  const DNS_STATUS = { 0: 'NOERROR', 1: 'FORMERR', 2: 'SERVFAIL', 3: 'NXDOMAIN — no such domain', 5: 'REFUSED' };
-
-  async function lookup() {
-    const domain = name.value.trim().replace(/^https?:\/\//, '').split('/')[0];
-    if (!domain) return;
-    status.innerHTML = '<span class="pill neutral">Querying…</span>';
-    out.innerHTML = '<span style="color:var(--muted)">Waiting for the resolver…</span>';
-    try {
-      const res = await fetch(`${resolver.value}?name=${encodeURIComponent(domain)}&type=${type.value}`,
-        { headers: { Accept: 'application/dns-json' } });
-      if (!res.ok) throw new Error(`Resolver returned HTTP ${res.status}`);
-      lastData = await res.json();
-      render();
-    } catch (err) {
-      lastData = null;
-      status.innerHTML = '<span class="pill danger">Failed</span>';
-      out.innerHTML = h`<span style="color:var(--danger)">${err.message}. Check the domain, your connection, or any blocker that might stop the request.</span>`;
-    }
+  function cleanDomain() {
+    return name.value.trim().replace(/^[a-z]+:\/\//i, '').split(/[/?#]/)[0].replace(/\.$/, '');
   }
 
-  function render() {
-    if (!lastData) return;
-    if (showRaw) {
-      out.innerHTML = h`<pre style="font-family:var(--font-mono);font-size:12.5px;white-space:pre-wrap;margin:0">${JSON.stringify(lastData, null, 2)}</pre>`;
-      return;
-    }
-    const answers = lastData.Answer || [];
-    const authority = lastData.Authority || [];
-    status.innerHTML = answers.length
-      ? h`<span class="pill success">${answers.length} record${answers.length === 1 ? '' : 's'}</span>`
-      : h`<span class="pill warning">${DNS_STATUS[lastData.Status] || `Status ${lastData.Status}`}</span>`;
+  /** Records that differed between the two resolvers during a compare run. */
+  let disagreements = [];
 
-    const rows = (answers.length ? answers : authority).map(a => h`
+  async function queryOne(which, domain, recordType) {
+    const res = await fetch(
+      `${DNS_RESOLVERS[which]}?name=${encodeURIComponent(domain)}&type=${encodeURIComponent(recordType)}`,
+      { headers: { Accept: 'application/dns-json' } });
+    if (!res.ok) throw new Error(`${which === 'google' ? 'Google' : 'Cloudflare'} returned HTTP ${res.status}`);
+    return res.json();
+  }
+
+  /* Answer sets are compared as a sorted set of "type value" strings. Several
+     differences are presentation, not data, and must be normalised away first
+     or every compare run reports a false mismatch:
+       - order and TTL vary between resolvers for identical records
+       - Cloudflare quotes TXT values and splits them into 255-byte chunks,
+         Google returns them unquoted and already joined
+       - Google appends a trailing dot to names */
+  const normaliseAnswer = a => {
+    let value = String(a.data || '');
+    if ((DNS_TYPES[a.type] || a.type) === 'TXT') {
+      value = value.replace(/"\s*"/g, '').replace(/^"|"$/g, '');
+    }
+    return `${DNS_TYPES[a.type] || a.type} ${value.replace(/\.$/, '').toLowerCase()}`;
+  };
+
+  const answerFingerprint = data => ((data && data.Answer) || [])
+    .map(normaliseAnswer)
+    .sort()
+    .join(' | ');
+
+  /**
+   * One DoH query. With "Compare both" it queries Cloudflare and Google in
+   * parallel, records any mismatch, and returns Cloudflare's answer so the
+   * report below stays single-valued.
+   */
+  async function query(domain, recordType) {
+    if (resolver.value !== 'both') return queryOne(resolver.value, domain, recordType);
+
+    const [cf, goog] = await Promise.all([
+      queryOne('cloudflare', domain, recordType).catch(err => ({ error: err.message })),
+      queryOne('google', domain, recordType).catch(err => ({ error: err.message })),
+    ]);
+    if (cf.error && goog.error) throw new Error(cf.error);
+
+    const a = answerFingerprint(cf);
+    const b = answerFingerprint(goog);
+    if (!cf.error && !goog.error && a !== b) {
+      disagreements.push({
+        type: recordType,
+        name: domain,
+        cloudflare: a || '(no records)',
+        google: b || '(no records)',
+      });
+    }
+    return cf.error ? goog : cf;
+  }
+
+  /** TXT answers arrive quoted and may be split into 255-byte chunks. */
+  function txtValue(record) {
+    return String(record.data || '').replace(/^"|"$/g, '').replace(/"\s+"/g, '');
+  }
+
+  const answersOf = data => (data && data.Answer) || [];
+
+  // -- rendering helpers ---------------------------------------------------
+
+  function recordTable(records) {
+    const rows = records.map(r => h`
       <tr>
-        <td><code>${a.name}</code></td>
-        <td><span class="pill info">${DNS_TYPES[a.type] || a.type}</span></td>
-        <td>${a.TTL}s</td>
-        <td><code style="overflow-wrap:anywhere">${a.data}</code></td>
+        <td><code>${r.name}</code></td>
+        <td><span class="pill info">${DNS_TYPES[r.type] || r.type}</span></td>
+        <td class="dns-ttl">${r.TTL}s</td>
+        <td><code class="dns-value">${r.data}</code></td>
       </tr>`).join('');
-
-    out.innerHTML = rows
-      ? `<div class="table-scroll"><table class="data">
-          <thead><tr><th>Name</th><th>Type</th><th>TTL</th><th>Value</th></tr></thead>
-          <tbody>${rows}</tbody></table></div>` +
-        (answers.length ? '' : '<p style="color:var(--muted);font-size:12.5px">No answer section; showing the authority section instead.</p>')
-      : h`<span style="color:var(--muted)">No ${type.value} records for that name.</span>`;
+    return `<div class="table-scroll"><table class="data">
+      <thead><tr><th>Name</th><th>Type</th><th>TTL</th><th>Value</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
   }
 
-  $('#dnsGo').addEventListener('click', lookup);
-  name.addEventListener('keydown', e => { if (e.key === 'Enter') lookup(); });
-  type.addEventListener('change', lookup);
-  resolver.addEventListener('change', lookup);
+  function sectionCard(title, note, body) {
+    return `<section class="dns-card">
+      <header class="dns-card-head">
+        <h3>${h`${title}`}</h3>
+        ${note || ''}
+      </header>
+      ${body}
+    </section>`;
+  }
+
+  const countPill = n => n
+    ? h`<span class="pill success">${n} record${n === 1 ? '' : 's'}</span>`
+    : '<span class="pill warning">none</span>';
+
+  // -- domain health -------------------------------------------------------
+
+  async function runAll(domain, id) {
+    const settled = await Promise.all(DNS_REPORT_TYPES.map(t =>
+      query(domain, t).then(data => ({ t, data }), err => ({ t, err }))));
+    if (id !== runId) return;
+
+    lastRaw = settled.reduce((acc, s) => (acc[s.t] = s.err ? { error: s.err.message } : s.data, acc), {});
+
+    const found = settled.filter(s => !s.err && answersOf(s.data).length).length;
+    status.innerHTML = h`<span class="pill ${found ? 'success' : 'warning'}">${found} of ${DNS_REPORT_TYPES.length} record types present</span>`;
+
+    lastRender = settled.map(({ t, data, err }) => {
+      if (err) return sectionCard(t, '<span class="pill danger">failed</span>', h`<p class="dns-empty">${err.message}</p>`);
+      const answers = answersOf(data);
+      const authority = (data.Authority || []);
+      if (!answers.length && authority.length && t === 'SOA') {
+        return sectionCard(t, countPill(0), recordTable(authority) +
+          '<p class="dns-empty">Shown from the authority section.</p>');
+      }
+      return sectionCard(t, countPill(answers.length), answers.length
+        ? recordTable(answers)
+        : h`<p class="dns-empty">No ${t} records.</p>`);
+    }).join('');
+    paint();
+  }
+
+  // -- email authentication ------------------------------------------------
+
+  function verdict(level, text) {
+    const cls = { ok: 'success', warn: 'warning', bad: 'danger' }[level] || 'neutral';
+    return h`<span class="pill ${cls}">${text}</span>`;
+  }
+
+  function spfReport(data) {
+    const records = answersOf(data).map(txtValue).filter(v => /^v=spf1/i.test(v));
+    if (!records.length) {
+      return sectionCard('SPF', verdict('bad', 'missing'),
+        '<p class="dns-empty">No <code>v=spf1</code> TXT record. Receivers have nothing to check the sending IP against.</p>');
+    }
+    if (records.length > 1) {
+      return sectionCard('SPF', verdict('bad', `${records.length} records`),
+        '<p class="dns-empty">More than one SPF record is a permanent error — receivers may reject all of them. Merge into one.</p>' +
+        records.map(r => h`<pre class="dns-pre">${r}</pre>`).join(''));
+    }
+    const record = records[0];
+    const all = /[~\-+?]all\b/i.exec(record);
+    const lookups = (record.match(/\b(include|a|mx|ptr|exists|redirect)[:=]/gi) || []).length;
+    const notes = [];
+    if (!all) notes.push('No <code>all</code> mechanism — the policy has no default, so it does nothing for unlisted senders.');
+    else if (all[0] === '+all') notes.push('<code>+all</code> authorises every host on the internet. Remove it.');
+    else if (all[0] === '?all') notes.push('<code>?all</code> is neutral — effectively no policy.');
+    if (lookups > 10) notes.push(`About ${lookups} DNS-lookup mechanisms; the limit is 10 before a permerror.`);
+    if (/\bptr[:\s]/i.test(record)) notes.push('<code>ptr</code> is deprecated and slow to evaluate.');
+
+    const level = !all || all[0] === '+all' ? 'bad' : notes.length ? 'warn' : 'ok';
+    return sectionCard('SPF', verdict(level, all ? all[0].toLowerCase() : 'no all'),
+      h`<pre class="dns-pre">${record}</pre>` +
+      `<dl class="dns-facts"><dt>Lookup mechanisms</dt><dd>${lookups} of 10</dd></dl>` +
+      (notes.length ? `<ul class="dns-notes">${notes.map(n => `<li>${n}</li>`).join('')}</ul>` : ''));
+  }
+
+  function dmarcReport(data) {
+    const record = answersOf(data).map(txtValue).find(v => /^v=DMARC1/i.test(v));
+    if (!record) {
+      return sectionCard('DMARC', verdict('bad', 'missing'),
+        '<p class="dns-empty">No record at <code>_dmarc</code>. Without it SPF and DKIM failures carry no instruction, and you get no reports.</p>');
+    }
+    const tags = {};
+    record.split(';').forEach(part => {
+      const [k, ...rest] = part.split('=');
+      if (k && rest.length) tags[k.trim().toLowerCase()] = rest.join('=').trim();
+    });
+    const policy = (tags.p || '').toLowerCase();
+    const notes = [];
+    if (policy === 'none') notes.push('<code>p=none</code> only monitors — nothing is quarantined or rejected. Move to quarantine, then reject, once reports look clean.');
+    if (!tags.rua) notes.push('No <code>rua</code> address, so aggregate reports go nowhere.');
+    if (tags.pct && tags.pct !== '100') notes.push(`Policy applies to only ${h`${tags.pct}`}% of mail.`);
+    if (tags.sp) notes.push(`Subdomains use a separate policy: <code>sp=${h`${tags.sp}`}</code>.`);
+
+    const level = policy === 'reject' ? 'ok' : policy === 'quarantine' ? 'warn' : 'bad';
+    const facts = ['p', 'sp', 'pct', 'adkim', 'aspf', 'rua', 'ruf']
+      .filter(k => tags[k])
+      .map(k => h`<dt>${k}</dt><dd><code>${tags[k]}</code></dd>`).join('');
+    return sectionCard('DMARC', verdict(level, policy ? `p=${policy}` : 'no policy'),
+      h`<pre class="dns-pre">${record}</pre>` +
+      `<dl class="dns-facts">${facts}</dl>` +
+      (notes.length ? `<ul class="dns-notes">${notes.map(n => `<li>${n}</li>`).join('')}</ul>` : ''));
+  }
+
+  /* An RSA SubjectPublicKeyInfo carries ~38 bytes of ASN.1 overhead around the
+   modulus, so the DER length puts the key within a few bits of its real size;
+   snap it to the nearest standard size rather than report a ragged number. */
+function keyPill(b64) {
+  if (!b64) return '';
+  const bits = (Math.floor(b64.replace(/=+$/, '').length * 3 / 4) - 38) * 8;
+  if (bits < 256) return '<span class="pill warning">key too short</span>';
+  const size = [1024, 2048, 3072, 4096].reduce((best, s) =>
+    Math.abs(s - bits) < Math.abs(best - bits) ? s : best);
+  const weak = size < 2048;
+  return h`<span class="pill ${weak ? 'warning' : 'neutral'}">${size}-bit${weak ? ' — weak' : ''}</span>`;
+}
+
+/* DKIM public keys are long enough to bury the report; keep the tags readable
+   and clip the base64 body. */
+function ellipsisKey(value) {
+  return value.replace(/\b(p=)([A-Za-z0-9+/=]{60,})/, (_, tag, body) =>
+    `${tag}${body.slice(0, 48)}…(${body.length} chars)`);
+}
+
+function dkimReport(hits, revoked = []) {
+    if (!hits.length) {
+      if (revoked.length) {
+        return sectionCard('DKIM', verdict('warn', 'revoked'),
+          `<p class="dns-empty">${revoked.map(r => h`<code>${r.selector}</code>`).join(', ')}
+           publish <code>v=DKIM1; p=</code> with an empty key, which revokes the selector — no message
+           can be signed with it.</p>`);
+      }
+      return sectionCard('DKIM', verdict('warn', 'none found'),
+        `<p class="dns-empty">No key at the common selectors (${DKIM_SELECTORS.map(s => h`<code>${s}</code>`).join(', ')}).
+         DNS cannot list selectors, so a key under a custom name will not show up here — check a signed message's
+         <code>DKIM-Signature</code> header for the real selector.</p>`);
+    }
+    return sectionCard('DKIM', verdict('ok', `${hits.length} selector${hits.length === 1 ? '' : 's'}`),
+      hits.map(({ selector, value }) => {
+        const key = /\bp=([A-Za-z0-9+/=]+)/.exec(value);
+        return `<div class="dns-dkim">
+          <div class="dns-dkim-head"><code>${h`${selector}`}._domainkey</code>${
+            keyPill(key && key[1])}</div>
+          <pre class="dns-pre">${h`${ellipsisKey(value)}`}</pre>
+        </div>`;
+      }).join(''));
+  }
+
+  async function runEmail(domain, id) {
+    const [mx, spf, dmarc, ...dkim] = await Promise.all([
+      query(domain, 'MX').catch(e => ({ error: e.message })),
+      query(domain, 'TXT').catch(e => ({ error: e.message })),
+      query(`_dmarc.${domain}`, 'TXT').catch(e => ({ error: e.message })),
+      ...DKIM_SELECTORS.map(s => query(`${s}._domainkey.${domain}`, 'TXT').catch(() => null)),
+    ]);
+    if (id !== runId) return;
+
+    lastRaw = { MX: mx, TXT: spf, '_dmarc TXT': dmarc };
+    const dkimHits = [];
+    const dkimRevoked = [];
+    dkim.forEach((data, i) => {
+      const value = answersOf(data).map(txtValue).find(v => /(^|;)\s*(v=DKIM1|k=|p=)/i.test(v));
+      if (value) {
+        const key = /\bp=([A-Za-z0-9+/=]*)/.exec(value);
+        /* RFC 6376: an empty p= is a revoked selector, not a usable key. */
+        const revoked = !key || !key[1];
+        (revoked ? dkimRevoked : dkimHits).push({ selector: DKIM_SELECTORS[i], value });
+        lastRaw[`${DKIM_SELECTORS[i]}._domainkey TXT`] = data;
+      }
+    });
+
+    const mxAnswers = answersOf(mx).sort((a, b) =>
+      (parseInt(a.data, 10) || 0) - (parseInt(b.data, 10) || 0));
+    const nullMx = mxAnswers.length === 1 && /^0\s+\.?$/.test(mxAnswers[0].data.trim());
+    const mxCard = mx.error
+      ? sectionCard('MX', verdict('bad', 'failed'), h`<p class="dns-empty">${mx.error}</p>`)
+      : nullMx
+        ? sectionCard('MX', verdict('warn', 'null MX'),
+          '<p class="dns-empty">A single <code>0 .</code> record — RFC 7505 for "this domain accepts no mail at all". Deliberate for a domain that only serves web traffic.</p>')
+        : sectionCard('MX', mxAnswers.length ? verdict('ok', `${mxAnswers.length} host${mxAnswers.length === 1 ? '' : 's'}`) : verdict('bad', 'none'),
+          mxAnswers.length
+            ? recordTable(mxAnswers)
+            : '<p class="dns-empty">No MX records — this domain cannot receive mail.</p>');
+
+    const cards = [mxCard, spfReport(spf), dmarcReport(dmarc), dkimReport(dkimHits, dkimRevoked)];
+    const bad = cards.filter(c => c.includes('pill danger')).length;
+    const warn = cards.filter(c => c.includes('pill warning')).length;
+    status.innerHTML = bad
+      ? h`<span class="pill danger">${bad} problem${bad === 1 ? '' : 's'}</span>`
+      : warn ? h`<span class="pill warning">${warn} to review</span>`
+      : '<span class="pill success">SPF, DMARC and DKIM present</span>';
+
+    lastRender = cards.join('');
+    paint();
+  }
+
+  // -- single record -------------------------------------------------------
+
+  async function runSingle(domain, id) {
+    const data = await query(domain, type.value);
+    if (id !== runId) return;
+    lastRaw = data;
+    const answers = answersOf(data);
+    const authority = data.Authority || [];
+    status.innerHTML = answers.length
+      ? countPill(answers.length)
+      : h`<span class="pill warning">${DNS_STATUS[data.Status] || `Status ${data.Status}`}</span>`;
+    const rows = answers.length ? answers : authority;
+    lastRender = rows.length
+      ? recordTable(rows) + (answers.length ? ''
+        : '<p class="dns-empty">No answer section; showing the authority section instead.</p>')
+      : h`<p class="dns-empty">No ${type.value} records for that name.</p>`;
+    paint();
+  }
+
+  // -- driver --------------------------------------------------------------
+
+  function paint() {
+    out.innerHTML = showRaw
+      ? h`<pre class="dns-pre dns-raw">${JSON.stringify(lastRaw, null, 2)}</pre>`
+      : compareBanner() + (lastRender || '');
+  }
+
+  /* Rendered above the report when a compare run found a mismatch. */
+  function compareBanner() {
+    if (resolver.value !== 'both') return '';
+    if (!disagreements.length) {
+      return '<div class="dns-agree"><span class="pill success">Both resolvers agree</span>'
+        + '<span>Cloudflare and Google returned the same records.</span></div>';
+    }
+    return '<div class="dns-disagree">'
+      + h`<div class="dns-disagree-head"><span class="pill warning">${disagreements.length} record type${disagreements.length === 1 ? '' : 's'} differ</span>
+          <span>Usually a change still propagating. Values below are Cloudflare's.</span></div>`
+      + disagreements.map(dg => h`
+        <div class="dns-disagree-row">
+          <code class="dns-disagree-type">${dg.type}</code>
+          <dl>
+            <dt>Cloudflare</dt><dd><code>${dg.cloudflare}</code></dd>
+            <dt>Google</dt><dd><code>${dg.google}</code></dd>
+          </dl>
+        </div>`).join('')
+      + '</div>';
+  }
+
+  async function run() {
+    const domain = cleanDomain();
+    if (!domain) return;
+    const id = ++runId;
+    disagreements = [];
+    status.innerHTML = '<span class="pill neutral">Querying…</span>';
+    out.innerHTML = '<p class="dns-empty">Waiting for the resolver…</p>';
+    try {
+      if (mode === 'all') await runAll(domain, id);
+      else if (mode === 'email') await runEmail(domain, id);
+      else await runSingle(domain, id);
+    } catch (err) {
+      if (id !== runId) return;
+      lastRaw = null;
+      lastRender = h`<p class="dns-error">${err.message}. Check the domain, your connection, or any blocker that might stop the request.</p>`;
+      status.innerHTML = '<span class="pill danger">Failed</span>';
+      paint();
+    }
+  }
+
+  modeButtons.forEach(btn => btn.addEventListener('click', () => {
+    mode = btn.dataset.mode;
+    modeButtons.forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    type.hidden = mode !== 'single';
+    paneTitle.textContent = mode === 'all' ? 'Report' : mode === 'email' ? 'Email authentication' : 'Records';
+    run();
+  }));
+
+  $('#dnsGo').addEventListener('click', run);
+  name.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+  type.addEventListener('change', run);
+  resolver.addEventListener('change', run);
   rawBtn.addEventListener('click', () => {
     showRaw = !showRaw;
     rawBtn.setAttribute('aria-pressed', String(showRaw));
-    render();
+    paint();
   });
-  lookup();
+  run();
 };
 
 // --- HTTP Request Builder ------------------------------------------------
@@ -6171,68 +7007,152 @@ RENDERERS['port-reference'] = tool => {
 
 // --- My IP & Client Info -------------------------------------------------
 
+/**
+ * Current UTC offset of an IANA zone, in minutes. Formats one instant in the
+ * zone and in UTC and diffs them, so equivalent zones under different names
+ * compare equal. Returns NaN for a name the runtime does not know.
+ */
+function tzOffsetMinutes(zone) {
+  try {
+    const now = new Date();
+    const fmt = z => new Date(now.toLocaleString('en-US', { timeZone: z })).getTime();
+    return Math.round((fmt(zone) - fmt('UTC')) / 60000);
+  } catch (e) { return NaN; }
+}
+
 RENDERERS['my-ip-address'] = tool => {
   renderToolShell(tool, h`
-    <div class="panel" style="text-align:center">
-      <span class="label">Your public IP address</span>
-      <div class="timer-digits" id="ipValue" style="font-size:clamp(24px,6vw,40px);margin:10px 0;color:var(--accent-text)">Checking…</div>
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+    <div class="panel ip-hero">
+      <div>
+        <span class="label">Your public IP address</span>
+        <div class="ip-value" id="ipValue">Checking…</div>
+        <div id="ipWhere" class="ip-where"></div>
+      </div>
+      <span class="spacer"></span>
+      <div class="ip-actions">
         <button class="button primary" id="ipCopy">Copy</button>
         <button class="button" id="ipRefresh">Refresh</button>
       </div>
-      <p style="margin:12px auto 0;font-size:12px;color:var(--muted);max-width:52ch">
-        Finding your public IP requires asking an outside service (ipify). Everything below is read
-        from this browser and never leaves the page.
+    </div>
+    <div class="pane-head" style="border-top:1px solid var(--line)">
+      <span>Network</span>
+      <span class="spacer"></span>
+      <span id="ipNetStatus"></span>
+    </div>
+    <div class="panel">
+      <div class="stat-grid" id="ipNetwork"></div>
+      <p style="margin:12px 0 0;font-size:12px;color:var(--muted)">
+        The IP, network, and location above come from ipinfo.io — the one request this tool makes.
+        Location is a guess from your IP's registration, usually the city of your ISP's exchange,
+        and is often wrong by tens of kilometres. Everything below is read from this browser and never leaves the page.
       </p>
     </div>
-    <div class="panel" style="border-top:1px solid var(--line)">
-      <span class="label">What this browser reveals</span>
-      <div class="stat-grid" id="ipClient" style="margin-top:10px"></div>
+    <div class="pane-head" style="border-top:1px solid var(--line)">
+      <span>What this browser reveals</span>
+      <span class="spacer"></span>
+      <span class="pill neutral">local only</span>
+    </div>
+    <div class="panel">
+      <div class="stat-grid" id="ipClient"></div>
     </div>
   `);
 
   const value = $('#ipValue');
+  const where = $('#ipWhere');
   const client = $('#ipClient');
+  const network = $('#ipNetwork');
+  const netStatus = $('#ipNetStatus');
+
+  const statRows = rows => rows.filter(([, v]) => v !== null && v !== undefined && v !== '')
+    .map(([k, v]) => h`
+      <div class="stat"><span class="label">${k}</span><div class="value sm">${v}</div></div>`).join('');
 
   function renderClient() {
     const nav = navigator;
-    const screenInfo = window.screen ? `${screen.width}×${screen.height} @${window.devicePixelRatio || 1}x` : 'unknown';
-    const rows = [
-      ['Browser', (() => { const p = parseUserAgent(nav.userAgent); return `${p.browser} ${p.browserVersion}`; })()],
-      ['Operating system', parseUserAgent(nav.userAgent).os],
-      ['Screen', screenInfo],
+    const gpu = (() => {
+      try {
+        const gl = document.createElement('canvas').getContext('webgl');
+        const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+        return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+      } catch (e) { return ''; }
+    })();
+    const parsed = parseUserAgent(nav.userAgent);
+    const offset = -new Date().getTimezoneOffset() / 60;
+
+    client.innerHTML = statRows([
+      ['Browser', `${parsed.browser} ${parsed.browserVersion}`],
+      ['Engine', parsed.engine],
+      ['Operating system', parsed.os],
+      ['Device type', parsed.device || 'desktop'],
+      ['Screen', window.screen ? `${screen.width}×${screen.height} @${window.devicePixelRatio || 1}x` : ''],
+      ['Colour depth', window.screen ? `${screen.colorDepth}-bit` : ''],
       ['Viewport', `${window.innerWidth}×${window.innerHeight}`],
       ['Timezone', Intl.DateTimeFormat().resolvedOptions().timeZone],
-      ['UTC offset', `${-new Date().getTimezoneOffset() / 60 >= 0 ? '+' : ''}${-new Date().getTimezoneOffset() / 60}`],
+      ['UTC offset', `${offset >= 0 ? '+' : ''}${offset}`],
       ['Languages', (nav.languages || [nav.language]).join(', ')],
       ['CPU threads', nav.hardwareConcurrency || 'not reported'],
       ['Device memory', nav.deviceMemory ? `${nav.deviceMemory} GB (approx.)` : 'not reported'],
+      ['GPU', gpu || 'not reported'],
       ['Touch points', nav.maxTouchPoints || 0],
       ['Cookies enabled', nav.cookieEnabled ? 'yes' : 'no'],
       ['Do Not Track', nav.doNotTrack === '1' ? 'enabled' : 'not set'],
       ['Connection', nav.connection ? `${nav.connection.effectiveType || '?'}${nav.connection.downlink ? ` · ~${nav.connection.downlink} Mbps` : ''}` : 'not reported'],
-      ['Secure context', window.isSecureContext ? 'yes (HTTPS)' : 'no']
-    ];
-    client.innerHTML = rows.map(([k, v]) => h`
-      <div class="stat"><span class="label">${k}</span><div class="value sm">${v}</div></div>`).join('');
+      ['Secure context', window.isSecureContext ? 'yes (HTTPS)' : 'no'],
+      ['Reduced motion', window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'requested' : 'no preference'],
+      ['Colour scheme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'],
+    ]);
+  }
+
+  /* ipinfo.io splits "AS15169 Google LLC" into one org string; pull the ASN
+     out so the network and the operator read as separate facts. */
+  function splitOrg(org) {
+    const m = /^(AS\d+)\s+(.*)$/.exec(org || '');
+    return m ? { asn: m[1], name: m[2].replace(/,\s*$/, '') } : { asn: '', name: org || '' };
   }
 
   async function fetchIp() {
     value.textContent = 'Checking…';
-    const sources = [
-      ['https://api.ipify.org?format=json', r => r.json().then(d => d.ip)],
-      ['https://api64.ipify.org?format=json', r => r.json().then(d => d.ip)]
-    ];
-    for (const [url, read] of sources) {
-      try {
-        const res = await fetch(url);
-        if (!res.ok) continue;
-        const ip = await read(res);
-        if (ip) { value.textContent = ip; return; }
-      } catch (e) { /* try the next source */ }
+    where.textContent = '';
+    network.innerHTML = '';
+    netStatus.innerHTML = '<span class="pill neutral">Querying…</span>';
+
+    try {
+      const res = await fetch('https://ipinfo.io/json');
+      if (!res.ok) throw new Error(`ipinfo.io returned HTTP ${res.status}`);
+      const d = await res.json();
+      value.textContent = d.ip || 'Unknown';
+
+      const place = [d.city, d.region, d.country].filter(Boolean).join(', ');
+      const { asn, name } = splitOrg(d.org);
+      where.textContent = place;
+
+      const [lat, lon] = (d.loc || '').split(',');
+      network.innerHTML = statRows([
+        ['IP version', d.ip && d.ip.includes(':') ? 'IPv6' : 'IPv4'],
+        ['Reverse DNS', d.hostname || 'none'],
+        ['Network operator', name],
+        ['ASN', asn],
+        ['City', d.city],
+        ['Region', d.region],
+        ['Country', d.country],
+        ['Postal code', d.postal],
+        ['Coordinates', d.loc],
+        ['ISP timezone', d.timezone],
+        ['Map', lat && lon ? h.raw(h`<a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=10/${lat}/${lon}" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>`) : ''],
+      ]);
+
+      /* A real timezone mismatch is the usual fingerprint of a VPN or proxy.
+         Compare current UTC offsets, not zone names: Asia/Katmandu and
+         Asia/Kathmandu are the same zone under a legacy alias. */
+      const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      netStatus.innerHTML = d.timezone && local && tzOffsetMinutes(d.timezone) !== tzOffsetMinutes(local)
+        ? h`<span class="pill warning">Browser timezone (${local}) differs from this IP's (${d.timezone})</span>`
+        : '<span class="pill success">Resolved</span>';
+    } catch (err) {
+      value.textContent = 'Unavailable';
+      netStatus.innerHTML = '<span class="pill danger">Failed</span>';
+      network.innerHTML = h`<p style="margin:0;font-size:12.5px;color:var(--muted)">${err.message}. A tracker blocker or offline mode will stop this request; the browser details below still work.</p>`;
     }
-    value.textContent = 'Unavailable';
-    toast('Could not reach an IP lookup service — a blocker or offline mode may be stopping it', 'error');
   }
 
   $('#ipCopy').addEventListener('click', e => copy(value.textContent, e.currentTarget));
@@ -8608,6 +9528,160 @@ RENDERERS['color-picker-tool'] = tool => {
 // --- EXIF Wiper ----------------------------------------------------------
 
 /** Read the JPEG/TIFF markers that carry metadata, so we can report what goes. */
+/**
+ * EXIF parsing.
+ *
+ * A JPEG's APP1 segment holds a TIFF structure: an 8-byte header giving byte
+ * order and the offset of IFD0, then directories of 12-byte entries. Offsets
+ * inside are relative to the start of the TIFF header, not the file, which is
+ * the usual source of off-by-8 bugs here.
+ */
+
+const EXIF_TAGS = {
+  0x010f: 'Make', 0x0110: 'Model', 0x0112: 'Orientation', 0x011a: 'XResolution',
+  0x011b: 'YResolution', 0x0128: 'ResolutionUnit', 0x0131: 'Software',
+  0x0132: 'DateTime', 0x013b: 'Artist', 0x8298: 'Copyright',
+  0x829a: 'ExposureTime', 0x829d: 'FNumber', 0x8827: 'ISO',
+  0x9003: 'DateTimeOriginal', 0x9004: 'DateTimeDigitized',
+  0x920a: 'FocalLength', 0x9209: 'Flash', 0xa002: 'PixelXDimension',
+  0xa003: 'PixelYDimension', 0xa430: 'CameraOwnerName', 0xa433: 'LensMake',
+  0xa434: 'LensModel', 0x9286: 'UserComment', 0x8822: 'ExposureProgram',
+  0x9207: 'MeteringMode', 0x9291: 'SubSecTimeOriginal',
+};
+
+const GPS_TAGS = {
+  0x0000: 'GPSVersionID', 0x0001: 'GPSLatitudeRef', 0x0002: 'GPSLatitude',
+  0x0003: 'GPSLongitudeRef', 0x0004: 'GPSLongitude', 0x0005: 'GPSAltitudeRef',
+  0x0006: 'GPSAltitude', 0x0007: 'GPSTimeStamp', 0x001d: 'GPSDateStamp',
+};
+
+const ORIENTATIONS = {
+  1: 'Normal', 2: 'Mirrored horizontally', 3: 'Rotated 180°',
+  4: 'Mirrored vertically', 5: 'Mirrored along the top-left diagonal',
+  6: 'Rotated 90° clockwise', 7: 'Mirrored along the top-right diagonal',
+  8: 'Rotated 90° counter-clockwise',
+};
+
+const EXPOSURE_PROGRAMS = {
+  0: 'Not defined', 1: 'Manual', 2: 'Normal program', 3: 'Aperture priority',
+  4: 'Shutter priority', 5: 'Creative', 6: 'Action', 7: 'Portrait', 8: 'Landscape',
+};
+
+/** Read one IFD, following SubIFD and GPS pointers. */
+function readIfd(view, tiffStart, offset, little, tags, out, depth = 0) {
+  if (depth > 3 || offset <= 0 || tiffStart + offset + 2 > view.byteLength) return;
+  const count = view.getUint16(tiffStart + offset, little);
+  for (let i = 0; i < count; i++) {
+    const entry = tiffStart + offset + 2 + i * 12;
+    if (entry + 12 > view.byteLength) return;
+    const tag = view.getUint16(entry, little);
+    const type = view.getUint16(entry + 2, little);
+    const num = view.getUint32(entry + 4, little);
+
+    // A SubIFD or GPS IFD pointer is a nested directory, not a value.
+    if (tag === 0x8769) { readIfd(view, tiffStart, view.getUint32(entry + 8, little), little, EXIF_TAGS, out, depth + 1); continue; }
+    if (tag === 0x8825) { readIfd(view, tiffStart, view.getUint32(entry + 8, little), little, GPS_TAGS, out.gps = out.gps || {}, depth + 1); continue; }
+
+    const name = tags[tag];
+    if (!name) continue;
+    const value = readIfdValue(view, tiffStart, entry, type, num, little);
+    if (value !== null && value !== undefined && value !== '') out[name] = value;
+  }
+}
+
+const TYPE_SIZES = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
+
+function readIfdValue(view, tiffStart, entry, type, num, little) {
+  const size = (TYPE_SIZES[type] || 1) * num;
+  // Values of 4 bytes or fewer sit in the entry itself; longer ones are at an offset.
+  let pos = entry + 8;
+  if (size > 4) {
+    pos = tiffStart + view.getUint32(entry + 8, little);
+    if (pos + size > view.byteLength) return null;
+  }
+  try {
+    if (type === 2) {
+      let s = '';
+      for (let i = 0; i < num; i++) {
+        const c = view.getUint8(pos + i);
+        if (c === 0) break;
+        s += String.fromCharCode(c);
+      }
+      return s.trim();
+    }
+    if (type === 3) return num === 1 ? view.getUint16(pos, little)
+      : Array.from({ length: num }, (_, i) => view.getUint16(pos + i * 2, little));
+    if (type === 4) return num === 1 ? view.getUint32(pos, little)
+      : Array.from({ length: num }, (_, i) => view.getUint32(pos + i * 4, little));
+    if (type === 5 || type === 10) {
+      const read = i => {
+        const n = type === 10 ? view.getInt32(pos + i * 8, little) : view.getUint32(pos + i * 8, little);
+        const dsub = type === 10 ? view.getInt32(pos + i * 8 + 4, little) : view.getUint32(pos + i * 8 + 4, little);
+        return dsub === 0 ? 0 : n / dsub;
+      };
+      return num === 1 ? read(0) : Array.from({ length: num }, (_, i) => read(i));
+    }
+  } catch (e) { return null; }
+  return null;
+}
+
+/** GPS coordinates are [deg, min, sec] plus a N/S/E/W reference. */
+function gpsToDecimal(parts, ref) {
+  if (!Array.isArray(parts) || parts.length < 3) return null;
+  const dec = parts[0] + parts[1] / 60 + parts[2] / 3600;
+  return (ref === 'S' || ref === 'W') ? -dec : dec;
+}
+
+/** Human-friendly values for the tags where the raw number means little. */
+function formatExifValue(key, value) {
+  if (key === 'Orientation') return `${ORIENTATIONS[value] || value} (${value})`;
+  if (key === 'ExposureProgram') return EXPOSURE_PROGRAMS[value] || String(value);
+  if (key === 'ExposureTime') {
+    if (!value) return String(value);
+    return value >= 1 ? `${value}s` : `1/${Math.round(1 / value)}s (${value.toFixed(4)}s)`;
+  }
+  if (key === 'FNumber') return `f/${Number(value).toFixed(1)}`;
+  if (key === 'FocalLength') return `${Number(value).toFixed(0)}mm`;
+  if (key === 'GPSAltitude') return `${Number(value).toFixed(1)}m`;
+  if (key === 'Flash') return (value & 1) ? 'Fired' : 'Did not fire';
+  if (key === 'XResolution' || key === 'YResolution') return String(Math.round(value));
+  if (Array.isArray(value)) return value.map(v => (typeof v === 'number' ? +v.toFixed(4) : v)).join(', ');
+  return String(value);
+}
+
+/**
+ * Pull EXIF out of a JPEG's APP1 segment. Returns {} when the file has none,
+ * which is the common case for screenshots and re-encoded images.
+ */
+async function readExif(file) {
+  const buf = await file.arrayBuffer();
+  const view = new DataView(buf);
+  if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return {};
+  let i = 2;
+  while (i < view.byteLength - 4) {
+    if (view.getUint8(i) !== 0xff) { i++; continue; }
+    const marker = view.getUint8(i + 1);
+    if (marker === 0xda) break;
+    if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) { i += 2; continue; }
+    const length = view.getUint16(i + 2);
+    if (marker === 0xe1) {
+      let tag = '';
+      for (let k = 0; k < 4; k++) tag += String.fromCharCode(view.getUint8(i + 4 + k));
+      if (tag === 'Exif') {
+        const tiffStart = i + 10;
+        const bom = view.getUint16(tiffStart);
+        if (bom !== 0x4949 && bom !== 0x4d4d) return {};
+        const little = bom === 0x4949;
+        const out = {};
+        readIfd(view, tiffStart, view.getUint32(tiffStart + 4, little), little, EXIF_TAGS, out);
+        return out;
+      }
+    }
+    i += 2 + length;
+  }
+  return {};
+}
+
 async function readJpegMetadata(file) {
   const buf = new Uint8Array(await file.arrayBuffer());
   if (buf[0] !== 0xff || buf[1] !== 0xd8) return { isJpeg: false, segments: [] };
@@ -8639,11 +9713,24 @@ async function readJpegMetadata(file) {
 RENDERERS['exif-wiper'] = tool => {
   renderToolShell(tool, h`
     <div class="panel">
-      ${h.raw(dropzoneHtml('ewDrop', 'Choose a photo or drop it here', 'Metadata is stripped in this tab — the file is never uploaded'))}
+      ${h.raw(dropzoneHtml('ewDrop', 'Choose a photo or drop it here', 'Read and stripped in this tab — the file is never uploaded'))}
       <input type="file" id="ewFile" accept="image/*" hidden>
     </div>
     <div id="ewWorkspace" hidden>
-      <div class="toolbar" style="border-top:1px solid var(--line)">
+      <div class="pane-head" style="border-top:1px solid var(--line)">
+        <span id="ewFileName">Metadata</span>
+        <span class="spacer"></span>
+        <span id="ewPrivacy"></span>
+      </div>
+      <div class="panel">
+        <div id="ewFindings"></div>
+        <div id="ewExif" style="margin-top:14px"></div>
+      </div>
+      <div class="pane-head" style="border-top:1px solid var(--line)">
+        <span>Clean copy</span>
+        <span class="spacer"></span>
+      </div>
+      <div class="toolbar">
         <label class="check"><span class="toolbar-label">Save as</span>
           <select class="control" id="ewFormat">
             <option value="image/jpeg">JPEG</option>
@@ -8657,8 +9744,7 @@ RENDERERS['exif-wiper'] = tool => {
         <button class="button primary" id="ewSave">Save clean copy</button>
       </div>
       <div class="panel">
-        <div id="ewFindings"></div>
-        <div class="stat-grid" id="ewStats" style="margin-top:12px"></div>
+        <div class="stat-grid" id="ewStats"></div>
         <div class="media-frame" style="margin-top:14px"><img id="ewPreview" alt="Cleaned image"></div>
         <p style="margin:12px 0 0;font-size:12.5px;color:var(--muted)">
           The image is redrawn onto a canvas, so every metadata block is dropped — EXIF, GPS, XMP, and IPTC.
@@ -8672,17 +9758,63 @@ RENDERERS['exif-wiper'] = tool => {
   let sourceFile = null;
   const preview = $('#ewPreview');
 
+  /* GPS is the tag people actually care about leaking, so it gets its own
+     callout rather than a row in the table. */
+  function gpsCard(gps) {
+    const lat = gpsToDecimal(gps.GPSLatitude, gps.GPSLatitudeRef);
+    const lon = gpsToDecimal(gps.GPSLongitude, gps.GPSLongitudeRef);
+    if (lat === null || lon === null) return '';
+    const coords = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+    return h`
+      <div class="exif-gps">
+        <div class="exif-gps-head">
+          <span class="pill danger">Location found</span>
+          <code>${coords}</code>
+        </div>
+        <p>This photo records where it was taken${gps.GPSAltitude ? h` at ${formatExifValue('GPSAltitude', gps.GPSAltitude)} altitude` : ''}.
+          Anyone with the original file can read it.</p>
+        <a class="button tiny" href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}"
+          target="_blank" rel="noopener noreferrer">View on OpenStreetMap</a>
+      </div>`;
+  }
+
+  function exifTable(exif) {
+    const gps = exif.gps || null;
+    const rows = Object.keys(exif).filter(k => k !== 'gps').map(k => h`
+      <tr><td class="exif-tag">${k}</td><td><code>${formatExifValue(k, exif[k])}</code></td></tr>`).join('');
+    const gpsRows = gps ? Object.keys(gps).map(k => h`
+      <tr><td class="exif-tag">${k}</td><td><code>${formatExifValue(k, gps[k])}</code></td></tr>`).join('') : '';
+
+    if (!rows && !gpsRows) {
+      return '<p class="exif-none">No EXIF tags — this file carries no camera, timestamp, or location data.</p>';
+    }
+    return (gps ? gpsCard(gps) : '') +
+      `<div class="table-scroll" style="margin-top:12px"><table class="data">
+        <thead><tr><th>Tag</th><th>Value</th></tr></thead>
+        <tbody>${rows}${gpsRows}</tbody></table></div>`;
+  }
+
   async function process(file) {
     sourceFile = file;
     let img;
     try { img = await loadImage(file); } catch (err) { toast(err.message, 'error'); return; }
 
     const meta = await readJpegMetadata(file);
+    const exif = await readExif(file);
+    const hasGps = Boolean(exif.gps && exif.gps.GPSLatitude);
     $('#ewWorkspace').hidden = false;
+    $('#ewFileName').textContent = file.name;
+    $('#ewPrivacy').innerHTML = hasGps
+      ? '<span class="pill danger">GPS location present</span>'
+      : Object.keys(exif).length
+        ? '<span class="pill warning">Camera metadata present</span>'
+        : '<span class="pill success">No EXIF found</span>';
+
+    $('#ewExif').innerHTML = exifTable(exif);
 
     $('#ewFindings').innerHTML = meta.isJpeg
       ? (meta.segments.length
-        ? '<span class="label">Metadata found and removed</span><div class="list" style="margin-top:8px">' +
+        ? '<span class="label">Metadata blocks in this file</span><div class="list" style="margin-top:8px">' +
           meta.segments.map(s => h`
             <div class="list-item">
               <span class="pill warning">${fmtBytes(s.bytes)}</span>
@@ -8707,14 +9839,14 @@ RENDERERS['exif-wiper'] = tool => {
 
     preview.src = URL.createObjectURL(cleanBlob);
     $('#ewStats').innerHTML = [
-      ['File', file.name],
       ['Original size', fmtBytes(file.size)],
       ['Clean size', fmtBytes(cleanBlob.size)],
       ['Dimensions', `${canvas.width} × ${canvas.height}`],
-      ['Metadata blocks removed', String(meta.segments.length)],
-      ['Status', 'Stripped']
+      ['EXIF tags read', String(Object.keys(exif).filter(k => k !== 'gps').length)],
+      ['Blocks removed', String(meta.segments.length)],
+      ['Location', hasGps ? 'Removed' : 'None found']
     ].map(([k, v]) => h`
-      <div class="stat"><span class="label">${k}</span><div class="value sm ${k === 'Status' ? 'good' : ''}">${v}</div></div>`).join('');
+      <div class="stat"><span class="label">${k}</span><div class="value sm ${k === 'Location' && hasGps ? 'good' : ''}">${v}</div></div>`).join('');
   }
 
   makeDropzone($('#ewDrop'), $('#ewFile'), files => process(files[0]));
@@ -12269,36 +13401,50 @@ function renderHome() {
   app.innerHTML = h`
     <section class="hero">
       <h1>Developer tools that never leave your browser.</h1>
-      <p>${TOOL_LIST.length} focused utilities — formatters, converters, hashes, generators, and calculators.
-        No accounts, no uploads, no telemetry. Only DNS Lookup and My IP make a network request, and they say so.</p>
-      <div class="search-wrap">
+      <p class="hero-sub">No accounts, no uploads, no telemetry. Only DNS Lookup and
+        My IP reach the network, and both say so on screen.</p>
+      <button class="hero-search" id="heroSearch">
         ${h.raw(ICONS.search)}
-        <input id="search" type="search" autocomplete="off" spellcheck="false"
-          placeholder="Search ${TOOL_LIST.length} tools…" aria-label="Search tools">
-        <span class="search-hint"><kbd>/</kbd></span>
-        <button class="search-clear" id="searchClear" aria-label="Clear search">×</button>
-      </div>
-      <div class="chips" id="catChips" role="group" aria-label="Filter by category">
-        <button class="chip" data-cat="" aria-pressed="true">All <span class="chip-count">${TOOL_LIST.length}</span></button>
-        ${h.raw(CATEGORIES.map(c =>
-          h`<button class="chip" data-cat="${c}" aria-pressed="false">${c} <span class="chip-count">${counts[c]}</span></button>`).join(''))}
-      </div>
+        <span>Search tools by name or task…</span>
+        <kbd>/</kbd>
+      </button>
     </section>
-    <div class="result-meta" id="resultMeta" role="status" aria-live="polite"></div>
+
+    <nav class="cat-overview" id="catOverview" aria-label="Filter by category">
+      ${h.raw(CATEGORIES.map(c => h`
+        <button class="cat-tile" data-cat="${c}" aria-pressed="false">
+          <span class="cat-tile-icon">${h.raw(CATEGORY_ICONS[c] || '')}</span>
+          <span class="cat-tile-body">
+            <span class="cat-tile-name">${c}</span>
+            <span class="cat-tile-count">${counts[c]} tools</span>
+          </span>
+        </button>`).join(''))}
+    </nav>
+
+    <div class="filter-bar" id="filterBar" hidden>
+      <span class="result-meta" id="resultMeta" role="status" aria-live="polite"></span>
+      <span class="spacer"></span>
+      <button class="button clear-filter" id="clearFilter" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        Clear filter
+      </button>
+    </div>
     <div id="sections"></div>
   `;
 
-  const search = $('#search');
   const sections = $('#sections');
   const meta = $('#resultMeta');
-  const searchWrap = $('.search-wrap');
+  const overview = $('#catOverview');
+  const filterBar = $('#filterBar');
   let category = '';
 
   function section(title, tools, needle, extra = '') {
     if (!tools.length) return '';
+    const icon = CATEGORY_ICONS[title];
     return h`
-      <section class="tool-section">
+      <section class="tool-section" id="cat-${title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}">
         <div class="section-head">
+          ${h.raw(icon ? h`<span class="section-icon">${h.raw(icon)}</span>` : '')}
           <h2>${title}</h2>
           <span class="count">${tools.length}</span>
           ${h.raw(extra)}
@@ -12308,65 +13454,40 @@ function renderHome() {
   }
 
   function render() {
-    const query = search.value.trim();
-    const needle = query.toLowerCase();
-    searchWrap.classList.toggle('has-value', Boolean(query));
+    const results = category ? TOOL_LIST.filter(t => t.cat === category) : TOOL_LIST;
 
-    let results = searchTools(query).map(r => r.tool);
-    if (category) results = results.filter(t => t.cat === category);
-
-    if (!results.length) {
-      meta.textContent = '';
-      sections.innerHTML = h`
-        <div class="empty-state">
-          <strong>No tool matches “${query}”</strong>
-          Try a shorter word, or clear the category filter.
-        </div>`;
-      return;
-    }
-
-    if (query) {
-      meta.textContent = `${results.length} of ${TOOL_LIST.length} tools match “${query}”`;
-      sections.innerHTML = section('Results', results, needle);
-      return;
-    }
-
-    meta.textContent = category
-      ? `${results.length} tools in ${category}`
-      : `${TOOL_LIST.length} tools across ${CATEGORIES.length} categories`;
+    meta.textContent = category ? `${results.length} tools in ${category}` : '';
+    filterBar.hidden = !category;
 
     let html = '';
     if (!category) {
       const favTools = favorites.map(s => BY_SLUG.get(s)).filter(Boolean);
-      const recentTools = recents.map(s => BY_SLUG.get(s)).filter(Boolean);
-      html += section('Favourites', favTools, '');
-      html += section('Recently used', recentTools.filter(t => !isFav(t.slug)), '');
+      html += section('Saved', favTools, '');
     }
     const cats = category ? [category] : CATEGORIES;
     cats.forEach(c => { html += section(c, results.filter(t => t.cat === c), ''); });
     sections.innerHTML = html;
   }
 
-  const renderSoon = debounce(render, 60);
-  onTeardown(() => renderSoon.cancel());
-
-  search.addEventListener('input', renderSoon);
-  search.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { search.value = ''; render(); }
-    if (e.key === 'Enter') {
-      const first = $('.tool-card', sections);
-      if (first) navigate(first.dataset.slug);
-    }
-  });
-  $('#searchClear').addEventListener('click', () => { search.value = ''; render(); search.focus(); });
-
-  $('#catChips').addEventListener('click', e => {
-    const chip = e.target.closest('[data-cat]');
-    if (!chip) return;
-    category = chip.dataset.cat;
-    $$('#catChips .chip').forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
+  function selectCategory(value) {
+    category = value;
+    $$('.cat-tile', overview).forEach(t =>
+      t.setAttribute('aria-pressed', String(t.dataset.cat === value)));
+    $('#clearFilter').hidden = !value;
     render();
+  }
+
+  $('#heroSearch').addEventListener('click', () => palette.open());
+
+  /* Clicking the active tile again clears the filter, so the tiles work as a
+     toggle and never trap the user in one category. */
+  overview.addEventListener('click', e => {
+    const tile = e.target.closest('[data-cat]');
+    if (!tile) return;
+    selectCategory(tile.dataset.cat === category ? '' : tile.dataset.cat);
   });
+
+  $('#clearFilter').addEventListener('click', () => selectCategory(''));
 
   bindFavourites(sections, render);
   render();
@@ -12435,15 +13556,17 @@ const palette = {
         <div class="palette-input-row">
           ${h.raw(ICONS.search)}
           <input id="paletteInput" type="text" autocomplete="off" spellcheck="false"
-            placeholder="Jump to a tool…" aria-label="Search tools"
+            placeholder="Search tools by name, task, or keyword…" aria-label="Search tools"
             aria-controls="paletteList" aria-autocomplete="list">
-          <kbd>Esc</kbd>
+          <span class="palette-count" id="paletteCount"></span>
         </div>
         <div class="palette-list" id="paletteList" role="listbox" aria-label="Tools"></div>
         <div class="palette-foot">
           <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
           <span><kbd>↵</kbd> open</span>
           <span><kbd>Esc</kbd> close</span>
+          <span class="spacer"></span>
+          <span class="palette-foot-tip">Press <kbd>/</kbd> anywhere to search</span>
         </div>
       </div>`;
 
@@ -12452,6 +13575,7 @@ const palette = {
     this.el = backdrop;
     this.input = $('#paletteInput', backdrop);
     this.list = $('#paletteList', backdrop);
+    this.count = $('#paletteCount', backdrop);
 
     this.input.addEventListener('input', () => this.render());
     this.input.addEventListener('keydown', e => this.onKey(e));
@@ -12473,37 +13597,61 @@ const palette = {
     const query = this.input.value.trim();
     const needle = query.toLowerCase();
 
+    /* Build the grouped browse order once: it is both the render order and
+       the arrow-key order, so the two can never drift apart. */
+    const groups = [];
     if (!query) {
       const favTools = favorites.map(s => BY_SLUG.get(s)).filter(Boolean);
-      const recentTools = recents.map(s => BY_SLUG.get(s)).filter(Boolean).filter(t => !isFav(t.slug));
-      this.results = [...favTools, ...recentTools];
-      if (this.results.length < 6) {
-        this.results = [...this.results, ...TOOL_LIST.filter(t => !this.results.includes(t))].slice(0, 12);
-      }
+      if (favTools.length) groups.push({ title: 'Saved', tools: favTools });
+      CATEGORIES.forEach(cat => {
+        const inCat = TOOL_LIST.filter(t => t.cat === cat && !favTools.includes(t));
+        if (inCat.length) groups.push({ title: cat, tools: inCat });
+      });
+      this.results = groups.flatMap(g => g.tools);
     } else {
-      this.results = searchTools(query).slice(0, 40).map(r => r.tool);
+      this.results = searchTools(query).map(r => r.tool);
     }
     this.index = 0;
 
+    this.count.textContent = query ? `${this.results.length} found` : '';
+
     if (!this.results.length) {
-      this.list.innerHTML = h`<div class="palette-empty">Nothing matches “${query}”.</div>`;
+      this.list.innerHTML = h`
+        <div class="palette-empty">
+          <strong>No tool matches “${query}”</strong>
+          <span>Try a shorter word, or search by what you want to do — “minify”, “timestamp”, “subnet”.</span>
+        </div>`;
       return;
     }
 
-    const groupTitle = !query
-      ? (favorites.length || recents.length ? 'Favourites and recent' : 'All tools')
-      : `${this.results.length} result${this.results.length === 1 ? '' : 's'}`;
+    /* The category is shown per row only while searching; when browsing it is
+       already the group heading directly above. */
+    const row = (t, i, showCat) => h`
+      <button class="palette-item" role="option" data-index="${i}" data-slug="${t.slug}"
+        aria-selected="${i === 0 ? 'true' : 'false'}" id="paletteItem${i}">
+        <span class="pi-body">
+          <span class="pi-name">${h.raw(highlight(t.name, needle))}${h.raw(isFav(t.slug) ? ' <span class="pi-star" aria-label="Saved">★</span>' : '')}</span>
+          <span class="pi-desc">${t.desc}</span>
+        </span>
+        ${h.raw(showCat ? h`<span class="pi-cat">${t.cat}</span>` : '')}
+      </button>`;
 
-    this.list.innerHTML = h`<div class="palette-group">${groupTitle}</div>` +
-      this.results.map((t, i) => h`
-        <button class="palette-item" role="option" data-index="${i}" data-slug="${t.slug}"
-          aria-selected="${i === 0 ? 'true' : 'false'}" id="paletteItem${i}">
-          <span class="pi-body">
-            <span class="pi-name">${h.raw(highlight(t.name, needle))}</span>
-            <span class="pi-desc">${t.desc}</span>
-          </span>
-          <span class="pi-cat">${t.cat}</span>
-        </button>`).join('');
+    /* While browsing, group under category headings so the list reads as a
+       map of the toolbox. While searching, rank order is the useful order and
+       headings would only fragment it. */
+    let html = '';
+    if (query) {
+      html = this.results.map((t, i) => row(t, i, true)).join('');
+    } else {
+      let i = 0;
+      groups.forEach(g => {
+        html += h`<div class="palette-group">${g.title}<span>${g.tools.length}</span></div>`;
+        /* Saved mixes categories, so those rows keep their label. */
+        const showCat = g.title === 'Saved';
+        g.tools.forEach(t => { html += row(t, i++, showCat); });
+      });
+    }
+    this.list.innerHTML = html;
 
     $$('.palette-item', this.list).forEach(item => {
       item.addEventListener('click', () => {
@@ -12608,7 +13756,6 @@ function router() {
   }
 
   document.title = `${tool.name} — DevKit`;
-  pushRecent(tool.slug);
 
   try {
     const renderer = RENDERERS[tool.slug];
@@ -12643,6 +13790,9 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
 
+  /* '/' is the documented shortcut. Ctrl/Cmd-K stays wired up because it is
+     the only one that can fire from inside a textarea, where '/' is a
+     character the user is trying to type. */
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     palette.el ? palette.close() : palette.open();
@@ -12651,9 +13801,8 @@ document.addEventListener('keydown', e => {
   if (palette.el) return;
 
   if (e.key === '/' && !typing) {
-    const search = $('#search');
-    if (search) { e.preventDefault(); search.focus(); search.select(); }
-    else { e.preventDefault(); palette.open(); }
+    e.preventDefault();
+    palette.open();
     return;
   }
   if (e.key === 'Escape' && !typing && location.hash) {
