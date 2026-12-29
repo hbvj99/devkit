@@ -1094,8 +1094,16 @@ function parseCronField(raw, field) {
       hi = stepPart !== undefined ? field.max : lo;
     }
 
-    // Cron accepts 7 for Sunday; normalise it to 0.
-    if (field.names === CRON_DAYS) { if (lo === 7) lo = 0; if (hi === 7) hi = 0; }
+    // Cron accepts 7 for Sunday; normalise it to 0 (including ranges like 5-7).
+    if (field.names === CRON_DAYS) {
+      if (hi === 7 && lo >= field.min && lo <= field.max) {
+        for (let v = lo; v <= 6; v += step) values.add(v);
+        values.add(0);
+        continue;
+      }
+      if (lo === 7) lo = 0;
+      if (hi === 7) hi = 0;
+    }
 
     if (lo < field.min || hi > field.max || lo > hi) {
       throw new Error(`${field.name}: "${chunk}" is outside ${field.min}–${field.max}.`);
@@ -1494,7 +1502,7 @@ function formatSql(source, keywordCase = 'upper') {
   const literals = [];
   sql = sql.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"/g, m => {
     literals.push(m);
-    return ` ${literals.length - 1} `;
+    return `\x00${literals.length - 1}\x00`;
   });
 
   const cased = kw => (keywordCase === 'lower' ? kw.toLowerCase() : kw.toUpperCase());
@@ -1519,7 +1527,7 @@ function formatSql(source, keywordCase = 'upper') {
     .replace(/\s+;/g, ';')
     .trim();
 
-  return out.replace(/ (\d+) /g, (_, i) => literals[Number(i)]);
+  return out.replace(/\x00(\d+)\x00/g, (_, i) => literals[Number(i)]);
 }
 
 function beautifyCss(source, indentUnit = '  ') {
@@ -1606,11 +1614,18 @@ function minifyJs(source) {
 }
 
 function minifyHtml(source) {
-  return String(source)
+  const preserved = [];
+  const masked = String(source)
     .replace(/<!--(?!\[if)[\s\S]*?-->/g, '')
+    .replace(/<(pre|code|textarea|script|style)(\b[^>]*)>[\s\S]*?<\/\1>/gi, match => {
+      preserved.push(match);
+      return `\x00H${preserved.length - 1}\x00`;
+    });
+  return masked
     .replace(/>\s+</g, '><')
     .replace(/\s{2,}/g, ' ')
-    .trim();
+    .trim()
+    .replace(/\x00H(\d+)\x00/g, (_, i) => preserved[Number(i)]);
 }
 
 // --- Markdown ------------------------------------------------------------
@@ -1623,12 +1638,16 @@ function renderMarkdown(source) {
   // Fenced code first, so nothing inside it is interpreted.
   text = text.replace(/```([\w-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
     blocks.push(`<pre><code class="lang-${esc(lang || 'text')}">${esc(code.replace(/\n$/, ''))}</code></pre>`);
-    return ` B${blocks.length - 1} `;
+    return `\x00B${blocks.length - 1}\x00`;
   });
 
   const inline = str => {
+    const codes = [];
     let out = esc(str);
-    out = out.replace(/`([^`]+)`/g, (_, code) => `<code>${code}</code>`);
+    out = out.replace(/`([^`]+)`/g, (_, code) => {
+      codes.push(`<code>${code}</code>`);
+      return `\x00C${codes.length - 1}\x00`;
+    });
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g,
       (_, alt, src) => (/^(https?:|data:image\/)/i.test(src) ? `<img src="${src}" alt="${alt}" loading="lazy">` : alt));
     out = out.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g,
@@ -1636,9 +1655,9 @@ function renderMarkdown(source) {
     out = out.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
     out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-    out = out.replace(/(^|[^_])_([^_\n]+)_/g, '$1<em>$2</em>');
+    out = out.replace(/(^|[^\w])_([^_\n]+)_(?![\w])/g, '$1<em>$2</em>');
     out = out.replace(/~~([^~]+)~~/g, '<del>$1</del>');
-    return out;
+    return out.replace(/\x00C(\d+)\x00/g, (_, i) => codes[Number(i)]);
   };
 
   const lines = text.split('\n');
@@ -1653,7 +1672,7 @@ function renderMarkdown(source) {
 
     if (!line.trim()) { i++; continue; }
 
-    const placeholder = line.match(/^ B(\d+) $/);
+    const placeholder = line.match(/^\x00B(\d+)\x00$/);
     if (placeholder) { html.push(blocks[Number(placeholder[1])]); i++; continue; }
 
     if (/^ {0,3}(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { html.push('<hr>'); i++; continue; }
@@ -1692,30 +1711,48 @@ function renderMarkdown(source) {
 
     const bullet = line.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
     if (bullet) {
-      const ordered = /\d/.test(bullet[2]);
-      const items = [];
-      while (i < lines.length) {
-        const m = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
-        if (!m || /\d/.test(m[2]) !== ordered) break;
-        let content = m[3];
-        i++;
-        while (i < lines.length && lines[i].trim() && !/^(\s*)([-*+]|\d+[.)])\s+/.test(lines[i]) && /^\s{2,}/.test(lines[i])) {
-          content += ' ' + lines[i].trim();
+      const parseList = baseIndent => {
+        const first = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+        const ordered = /\d/.test(first[2]);
+        const items = [];
+        while (i < lines.length) {
+          const m = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+          if (!m) break;
+          const indent = m[1].replace(/\t/g, '  ').length;
+          if (indent < baseIndent || (indent === baseIndent && /\d/.test(m[2]) !== ordered)) break;
+          if (indent > baseIndent) break;
+          let content = m[3];
           i++;
+          while (i < lines.length && lines[i].trim() && !/^(\s*)([-*+]|\d+[.)])\s+/.test(lines[i]) && /^\s{2,}/.test(lines[i])) {
+            content += ' ' + lines[i].trim();
+            i++;
+          }
+          let nested = '';
+          if (i < lines.length) {
+            const next = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+            if (next && next[1].replace(/\t/g, '  ').length > baseIndent) {
+              nested = parseList(next[1].replace(/\t/g, '  ').length);
+            }
+          }
+          const task = content.match(/^\[([ xX])\]\s+(.*)$/);
+          if (task) {
+            const done = task[1].toLowerCase() === 'x';
+            items.push(`<li class="task"><input type="checkbox" disabled ${done ? 'checked' : ''} aria-label="${done ? 'Completed task' : 'Incomplete task'}"> ${inline(task[2])}${nested}</li>`);
+          } else {
+            items.push(`<li>${inline(content)}${nested}</li>`);
+          }
         }
-        const task = content.match(/^\[([ xX])\]\s+(.*)$/);
-        items.push(task
-          ? `<li class="task"><input type="checkbox" disabled ${task[1].toLowerCase() === 'x' ? 'checked' : ''}> ${inline(task[2])}</li>`
-          : `<li>${inline(content)}</li>`);
-      }
-      html.push(`<${ordered ? 'ol' : 'ul'}>${items.join('')}</${ordered ? 'ol' : 'ul'}>`);
+        return `<${ordered ? 'ol' : 'ul'}>${items.join('')}</${ordered ? 'ol' : 'ul'}>`;
+      };
+      html.push(parseList(bullet[1].replace(/\t/g, '  ').length));
       continue;
     }
 
     const para = [];
     while (i < lines.length && lines[i].trim() &&
-           !/^(#{1,6}\s|\s*>|\s*([-*+]|\d+[.)])\s| B)/.test(lines[i]) &&
-           !/^ {0,3}(-{3,}|\*{3,}|_{3,})\s*$/.test(lines[i])) {
+           !/^(#{1,6}\s|\s*>|\s*([-*+]|\d+[.)])\s|\x00B)/.test(lines[i]) &&
+           !/^ {0,3}(-{3,}|\*{3,}|_{3,})\s*$/.test(lines[i]) &&
+           !(isTableRow(lines[i]) && isTableRow(lines[i + 1] || '') && /^[\s|:-]+$/.test(lines[i + 1]))) {
       para.push(lines[i]);
       i++;
     }
@@ -2395,7 +2432,7 @@ const SPECS = {
   'json-formatter': {
     outputLang: 'json',
     filename: 'formatted.json',
-    sample: '{"name":"DevKit","version":"2.0.0","private":true,"tools":78,"tags":["offline","fast"],"author":{"name":"you","url":"https://example.com"}}',
+    sample: '{"name":"DevKit","version":"2.0.0","private":true,"tools":95,"tags":["offline","fast"],"author":{"name":"you","url":"https://example.com"}}',
     controls: [
       { id: 'indent', type: 'select', label: 'Indent', options: INDENT_OPTIONS },
       { id: 'sort', type: 'check', label: 'Sort keys' },
@@ -3404,12 +3441,11 @@ RENDERERS['json-diff-visualizer'] = tool => {
 
     const rows = diffJson(objA, objB);
     const counts = rows.reduce((acc, r) => { acc[r.type] = (acc[r.type] || 0) + 1; return acc; }, {});
-    stats.innerHTML = h.raw(
+    stats.innerHTML =
       `<span class="pill success">+${counts.add || 0}</span> ` +
       `<span class="pill danger">−${counts.del || 0}</span> ` +
       `<span class="pill warning">~${counts.mod || 0}</span> ` +
-      `<span class="pill neutral">${counts.same || 0} same</span>`
-    );
+      `<span class="pill neutral">${counts.same || 0} same</span>`;
 
     const show = optSame.checked ? rows : rows.filter(r => r.type !== 'same');
     const j = v => JSON.stringify(v);
@@ -3484,7 +3520,7 @@ RENDERERS['markdown-previewer'] = tool => {
       </div>
       <div class="editor-pane">
         <div class="pane-head">Preview</div>
-        <div id="mdOut" class="output markdown-body" style="font-family:var(--font-sans);font-size:14px"></div>
+        <div id="mdOut" class="output rich markdown-body"></div>
       </div>
     </div>
   `);
@@ -4054,11 +4090,11 @@ RENDERERS['meta-tag-preview'] = tool => {
       <div class="field-row">
         <div class="field wide">
           <label for="mtDesc">Description <span class="hint" id="mtDescLen"></span></label>
-          <textarea class="control" id="mtDesc" rows="2">Seventy-eight offline developer utilities: formatters, hashes, converters, and generators. Nothing you paste ever leaves the browser.</textarea>
+          <textarea class="control" id="mtDesc" rows="2">${TOOL_LIST.length} offline developer utilities: formatters, hashes, converters, and generators. Nothing you paste ever leaves the browser.</textarea>
         </div>
         <div class="field">
           <label for="mtImage">Social image URL</label>
-          <input class="control" id="mtImage" value="https://devkit.example.com/og.png">
+          <input class="control" id="mtImage" value="" placeholder="https://example.com/og.png">
         </div>
       </div>
       <div class="field-row">
@@ -4417,7 +4453,7 @@ RENDERERS['jwt-decoder'] = tool => {
           <span class="spacer"></span>
           <button class="button tiny" id="btnJwtCopy">Copy payload</button>
         </div>
-        <div id="jwtOut" class="output" style="min-height:320px"></div>
+        <div id="jwtOut" class="output rich" style="min-height:320px"></div>
       </div>
     </div>
   `);
@@ -4490,11 +4526,11 @@ RENDERERS['jwt-decoder'] = tool => {
       }).join('');
 
     out.innerHTML = h`
-      <div style="font-family:var(--font-sans)">
+      <div>
         <span class="label">Header</span>
-        <pre style="margin:4px 0 14px;font-family:var(--font-mono);font-size:12.5px;white-space:pre-wrap">${JSON.stringify(header, null, 2)}</pre>
+        <pre class="code-box">${h.raw(highlightCode(JSON.stringify(header, null, 2), 'json'))}</pre>
         <span class="label">Payload</span>
-        <pre style="margin:4px 0 14px;font-family:var(--font-mono);font-size:12.5px;white-space:pre-wrap">${payloadJson}</pre>
+        <pre class="code-box">${h.raw(highlightCode(payloadJson, 'json'))}</pre>
         ${h.raw(claimRows ? `<span class="label">Registered claims</span>
           <div class="table-scroll"><table class="data" style="margin-top:4px"><tbody>${claimRows}</tbody></table></div>` : '')}
         <span class="label" style="display:block;margin-top:14px">Signature</span>
@@ -4869,7 +4905,7 @@ RENDERERS['headers-security-analyzer'] = tool => {
           <span class="spacer"></span>
           <span id="hdrScore"></span>
         </div>
-        <div id="hdrOut" class="output" style="min-height:400px;font-family:var(--font-sans);font-size:13.5px"></div>
+        <div id="hdrOut" class="output rich" style="min-height:400px"></div>
       </div>
     </div>
   `);
@@ -8248,13 +8284,13 @@ RENDERERS['number-base-converter'] = tool => {
       <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
         ${h.raw(BASES.map(([id, base, label]) => h`
           <div class="stat">
-            <span class="label">${label} · base ${base}</span>
+            <label class="label" for="nb-${id}">${label} · base ${base}</label>
             <input class="control mono" id="nb-${id}" data-base="${base}" style="margin-top:6px;font-size:15px" spellcheck="false">
           </div>`).join(''))}
       </div>
       <div class="field-row" style="margin-top:14px">
         <div class="field narrow">
-          <label for="nbCustom">Any base (2–36)</label>
+          <label for="nbBase">Any base (2–36)</label>
           <input class="control" type="number" id="nbBase" min="2" max="36" value="12">
         </div>
         <div class="field">
@@ -8343,9 +8379,9 @@ RENDERERS['percentage-calculator'] = tool => {
             <span class="label">${c.title}</span>
             <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
               <span style="font-size:12px;color:var(--muted)">${c.labels[0]}</span>
-              <input class="control mono" type="number" id="${c.id}a" value="${c.a}" style="width:90px" step="any">
+              <input class="control mono" type="number" id="${c.id}a" value="${c.a}" style="width:90px" step="any" aria-label="${c.title} — ${c.labels[0] || 'value'}">
               <span style="font-size:12px;color:var(--muted)">${c.labels[1]}</span>
-              <input class="control mono" type="number" id="${c.id}b" value="${c.b}" style="width:90px" step="any">
+              <input class="control mono" type="number" id="${c.id}b" value="${c.b}" style="width:90px" step="any" aria-label="${c.title} — ${c.labels[1]}">
             </div>
             <div class="value" id="${c.id}r" style="font-family:var(--font-mono);font-size:19px;font-weight:640;margin-top:10px;color:var(--accent-text)"></div>
           </div>`).join(''))}
@@ -11041,17 +11077,17 @@ RENDERERS['semver-tool'] = tool => {
     <div class="panel" style="border-top:1px solid var(--line)">
       <span class="label">Compare two versions</span>
       <div class="field-row" style="margin-top:8px">
-        <div class="field"><input class="control mono" id="svA" value="1.10.0"></div>
+        <div class="field"><input class="control mono" id="svA" value="1.10.0" aria-label="First version"></div>
         <div class="field narrow" style="align-self:center;text-align:center">
           <span id="svCompare" style="font-family:var(--font-mono);font-size:18px;font-weight:700"></span>
         </div>
-        <div class="field"><input class="control mono" id="svB" value="1.9.9"></div>
+        <div class="field"><input class="control mono" id="svB" value="1.9.9" aria-label="Second version"></div>
       </div>
       <div id="svCompareNote" style="margin-top:8px;font-size:13px;color:var(--muted)"></div>
     </div>
 
     <div class="panel" style="border-top:1px solid var(--line)">
-      <span class="label">Sort a list of versions</span>
+      <label class="label" for="svList">Sort a list of versions</label>
       <div class="field" style="margin-top:8px">
         <textarea class="control mono" id="svList" rows="4">1.0.0
 1.0.0-rc.1
@@ -11939,8 +11975,8 @@ RENDERERS['box-shadow'] = tool => {
           ${h.raw([['x', 'Offset X', -60, 60], ['y', 'Offset Y', -60, 60], ['blur', 'Blur', 0, 120],
             ['spread', 'Spread', -40, 60], ['alpha', 'Opacity %', 0, 100]].map(([key, label, min, max]) => h`
             <div class="field">
-              <label style="font-size:10.5px">${label}: ${l[key]}</label>
-              <input type="range" data-k="${key}" data-i="${i}" min="${min}" max="${max}" value="${l[key]}">
+              <label for="bs-${i}-${key}" style="font-size:10.5px">${label}: ${l[key]}</label>
+              <input type="range" id="bs-${i}-${key}" data-k="${key}" data-i="${i}" min="${min}" max="${max}" value="${l[key]}">
             </div>`).join(''))}
         </div>
       </div>`).join('');
@@ -11971,7 +12007,7 @@ RENDERERS['box-shadow'] = tool => {
     $('#bsBox').style.background = $('#bsBoxColor').value;
     $('#bsBox').style.borderRadius = `${$('#bsRadius').value}px`;
     $('#bsStage').style.background = $('#bsBg').value;
-    $('#bsCss').textContent = `box-shadow: ${css};\nborder-radius: ${$('#bsRadius').value}px;`;
+    $('#bsCss').innerHTML = highlightCode(`box-shadow: ${css};\nborder-radius: ${$('#bsRadius').value}px;`, 'css');
   }
 
   $('#bsAdd').addEventListener('click', () => {
@@ -12578,7 +12614,7 @@ RENDERERS['certificate-decoder'] = tool => {
           <span class="spacer"></span>
           <span id="cdStatus"></span>
         </div>
-        <div id="cdOut" class="output" style="min-height:400px;font-family:var(--font-sans);font-size:13.5px"></div>
+        <div id="cdOut" class="output rich" style="min-height:400px"></div>
       </div>
     </div>
   `);
@@ -12695,11 +12731,11 @@ RENDERERS['chmod-calculator'] = tool => {
       <div class="field-row">
         <div class="field narrow">
           <label for="chOctal">Octal</label>
-          <input class="control mono" id="chOctal" value="644" maxlength="4" style="font-size:20px;letter-spacing:.1em">
+          <input class="control mono" id="chOctal" value="644" maxlength="4" style="font-size:18px;letter-spacing:.04em">
         </div>
-        <div class="field narrow">
+        <div class="field" style="flex:0 1 170px">
           <label for="chSymbolic">Symbolic</label>
-          <input class="control mono" id="chSymbolic" value="rw-r--r--" maxlength="9" style="font-size:20px;letter-spacing:.06em">
+          <input class="control mono" id="chSymbolic" value="rw-r--r--" maxlength="9" style="font-size:18px;letter-spacing:.02em">
         </div>
         <div class="field">
           <label>Common presets</label>
@@ -12808,8 +12844,8 @@ RENDERERS['chmod-calculator'] = tool => {
     ].map(([k, v]) => h`
       <div class="stat">
         <span class="label">${k}</span>
-        <div class="value ${String(v).length > 9 ? 'sm' : ''}">${v}</div>
-        <button class="button tiny" data-copy="${v}" style="margin-top:6px">Copy</button>
+        <div class="value sm">${v}</div>
+        <button class="button tiny" data-copy="${v}">Copy</button>
       </div>`).join('');
     bindCopyButtons($('#chOut'));
 
@@ -13390,6 +13426,8 @@ function bindFavourites(root, onChange) {
 
 // --- Home ----------------------------------------------------------------
 
+let pendingHomeCategory = '';
+
 function renderHome() {
   document.title = 'DevKit — developer tools that run in your browser';
 
@@ -13400,14 +13438,20 @@ function renderHome() {
 
   app.innerHTML = h`
     <section class="hero">
-      <h1>Developer tools that never leave your browser.</h1>
-      <p class="hero-sub">No accounts, no uploads, no telemetry. Only DNS Lookup and
-        My IP reach the network, and both say so on screen.</p>
-      <button class="hero-search" id="heroSearch">
+      <div class="hero-copy">
+        <h1>Developer tools that never leave your browser.</h1>
+        <p class="hero-sub">${TOOL_LIST.length} fast, private utilities — no accounts, no uploads, no telemetry. Only DNS Lookup and My&nbsp;IP reach the network, and both say so on screen.</p>
+      </div>
+      <div class="hero-search" id="heroSearchWrap">
         ${h.raw(ICONS.search)}
-        <span>Search tools by name or task…</span>
-        <kbd>/</kbd>
-      </button>
+        <input id="heroSearchInput" type="search" autocomplete="off" spellcheck="false"
+          placeholder="Search ${TOOL_LIST.length} tools by name or task…"
+          aria-label="Filter tools by name or task">
+        <button class="hero-search-clear" id="heroSearchClear" type="button" hidden aria-label="Clear search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <kbd id="heroSearchHint">/</kbd>
+      </div>
     </section>
 
     <nav class="cat-overview" id="catOverview" aria-label="Filter by category">
@@ -13424,9 +13468,9 @@ function renderHome() {
     <div class="filter-bar" id="filterBar" hidden>
       <span class="result-meta" id="resultMeta" role="status" aria-live="polite"></span>
       <span class="spacer"></span>
-      <button class="button clear-filter" id="clearFilter" hidden>
+      <button class="button tiny clear-filter" id="clearFilter">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        Clear filter
+        Show all tools
       </button>
     </div>
     <div id="sections"></div>
@@ -13436,7 +13480,13 @@ function renderHome() {
   const meta = $('#resultMeta');
   const overview = $('#catOverview');
   const filterBar = $('#filterBar');
-  let category = '';
+  const searchInput = $('#heroSearchInput');
+  const searchClear = $('#heroSearchClear');
+  const searchHint = $('#heroSearchHint');
+  let category = CATEGORIES.includes(pendingHomeCategory) ? pendingHomeCategory : '';
+  pendingHomeCategory = '';
+  let query = '';
+  let currentMatches = [];
 
   function section(title, tools, needle, extra = '') {
     if (!tools.length) return '';
@@ -13454,43 +13504,106 @@ function renderHome() {
   }
 
   function render() {
-    const results = category ? TOOL_LIST.filter(t => t.cat === category) : TOOL_LIST;
+    const trimmed = query.trim();
+    const filtering = Boolean(category || trimmed);
+    searchClear.hidden = !query;
+    searchHint.hidden = Boolean(query);
 
-    meta.textContent = category ? `${results.length} tools in ${category}` : '';
-    filterBar.hidden = !category;
+    let results = trimmed
+      ? searchTools(trimmed).map(r => r.tool)
+      : TOOL_LIST;
+    if (category) results = results.filter(t => t.cat === category);
+    currentMatches = results;
+
+    if (trimmed && category) {
+      meta.textContent = `${results.length} match${results.length === 1 ? '' : 'es'} in ${category} for “${trimmed}”`;
+    } else if (trimmed) {
+      meta.textContent = `${results.length} tool${results.length === 1 ? '' : 's'} matching “${trimmed}”`;
+    } else if (category) {
+      meta.textContent = `${results.length} tools in ${category}`;
+    } else {
+      meta.textContent = '';
+    }
+    filterBar.hidden = !filtering;
+    overview.classList.toggle('is-filtered', Boolean(category));
 
     let html = '';
-    if (!category) {
-      const favTools = favorites.map(s => BY_SLUG.get(s)).filter(Boolean);
-      html += section('Saved', favTools, '');
+    if (trimmed && !results.length) {
+      html = h`
+        <div class="empty-state">
+          <strong>No tools match “${trimmed}”${category ? ` in ${category}` : ''}</strong>
+          <p style="margin:0 0 14px;font-size:13.5px">Try a shorter keyword like “json”, “hash”, “date”, or “subnet”.</p>
+          <button class="button" id="emptyReset">Show all tools</button>
+        </div>`;
+    } else if (trimmed) {
+      html = section('Matching tools', results, trimmed.toLowerCase());
+    } else {
+      if (!category) {
+        const favTools = favorites.map(s => BY_SLUG.get(s)).filter(Boolean);
+        html += section('Saved', favTools, '');
+      }
+      const cats = category ? [category] : CATEGORIES;
+      cats.forEach(c => { html += section(c, results.filter(t => t.cat === c), ''); });
     }
-    const cats = category ? [category] : CATEGORIES;
-    cats.forEach(c => { html += section(c, results.filter(t => t.cat === c), ''); });
     sections.innerHTML = html;
+
+    const resetBtn = $('#emptyReset');
+    if (resetBtn) resetBtn.addEventListener('click', resetAll);
   }
 
-  function selectCategory(value) {
+  function selectCategory(value, { scroll = false } = {}) {
     category = value;
     $$('.cat-tile', overview).forEach(t =>
       t.setAttribute('aria-pressed', String(t.dataset.cat === value)));
-    $('#clearFilter').hidden = !value;
     render();
+    if (scroll && value) filterBar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  $('#heroSearch').addEventListener('click', () => palette.open());
+  function resetAll() {
+    category = '';
+    query = '';
+    searchInput.value = '';
+    $$('.cat-tile', overview).forEach(t => t.setAttribute('aria-pressed', 'false'));
+    render();
+    searchInput.focus();
+  }
+
+  searchInput.addEventListener('input', () => {
+    query = searchInput.value;
+    render();
+  });
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && currentMatches.length) {
+      e.preventDefault();
+      navigate(currentMatches[0].slug);
+    } else if (e.key === 'Escape' && searchInput.value) {
+      e.preventDefault();
+      query = '';
+      searchInput.value = '';
+      render();
+    }
+  });
+  searchClear.addEventListener('click', () => {
+    query = '';
+    searchInput.value = '';
+    render();
+    searchInput.focus();
+  });
 
   /* Clicking the active tile again clears the filter, so the tiles work as a
      toggle and never trap the user in one category. */
   overview.addEventListener('click', e => {
     const tile = e.target.closest('[data-cat]');
     if (!tile) return;
-    selectCategory(tile.dataset.cat === category ? '' : tile.dataset.cat);
+    const next = tile.dataset.cat === category ? '' : tile.dataset.cat;
+    selectCategory(next, { scroll: Boolean(next) });
   });
 
-  $('#clearFilter').addEventListener('click', () => selectCategory(''));
+  $('#clearFilter').addEventListener('click', resetAll);
 
   bindFavourites(sections, render);
-  render();
+  if (category) selectCategory(category);
+  else render();
 }
 
 // --- Tool page shell -----------------------------------------------------
@@ -13500,12 +13613,21 @@ function renderToolShell(tool, innerHtml) {
   const prev = TOOL_LIST[index - 1];
   const next = TOOL_LIST[index + 1];
 
+  const siblings = TOOL_LIST.filter(t => t.cat === tool.cat && t.slug !== tool.slug);
+  const posInCat = TOOL_LIST.filter(t => t.cat === tool.cat).findIndex(t => t.slug === tool.slug);
+  const start = Math.max(0, Math.min(posInCat - 1, siblings.length - 4));
+  const related = siblings.slice(start, start + 4);
+
   app.innerHTML = h`
     <div class="tool-page">
       <nav class="tool-nav" aria-label="Tool navigation">
-        <a class="back-link" href="#" id="backHome">${h.raw(ICONS.back)} All tools</a>
+        <div class="breadcrumb">
+          <a class="back-link" href="#" id="backHome">${h.raw(ICONS.back)} All tools</a>
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          <a class="crumb-cat" href="#" id="backCat">${tool.cat}</a>
+        </div>
         <span class="spacer"></span>
-        ${h.raw(prev ? h`<button class="button tiny" data-goto="${prev.slug}" title="${prev.name}">← Previous</button>` : '')}
+        ${h.raw(prev ? h`<button class="button tiny" data-goto="${prev.slug}" title="${prev.name}">← Prev</button>` : '')}
         ${h.raw(next ? h`<button class="button tiny" data-goto="${next.slug}" title="${next.name}">Next →</button>` : '')}
       </nav>
       <header class="tool-head">
@@ -13519,10 +13641,29 @@ function renderToolShell(tool, innerHtml) {
         </button>
       </header>
       <section class="workspace">${h.raw(innerHtml)}</section>
+      ${h.raw(related.length ? h`
+        <section class="related-tools" aria-label="More tools in ${tool.cat}">
+          <div class="section-head">
+            ${h.raw(CATEGORY_ICONS[tool.cat] ? h`<span class="section-icon">${h.raw(CATEGORY_ICONS[tool.cat])}</span>` : '')}
+            <h2>More in ${tool.cat}</h2>
+            <span class="spacer"></span>
+            <button class="button subtle tiny" id="viewAllCat">View all ${siblings.length + 1} →</button>
+          </div>
+          <div class="tool-grid">${h.raw(related.map(t => toolCard(t)).join(''))}</div>
+        </section>` : '')}
     </div>
   `;
 
+  const goCategory = e => {
+    if (e) e.preventDefault();
+    pendingHomeCategory = tool.cat;
+    navigate('');
+  };
+
   $('#backHome').addEventListener('click', e => { e.preventDefault(); navigate(''); });
+  $('#backCat').addEventListener('click', goCategory);
+  const viewAllCat = $('#viewAllCat');
+  if (viewAllCat) viewAllCat.addEventListener('click', goCategory);
   $$('[data-goto]').forEach(btn => btn.addEventListener('click', () => navigate(btn.dataset.goto)));
   $('#toolFav').addEventListener('click', e => {
     const on = toggleFav(tool.slug);
@@ -13532,6 +13673,8 @@ function renderToolShell(tool, innerHtml) {
     toast(on ? `${tool.name} saved to favourites` : `${tool.name} removed from favourites`);
   });
 
+  const relSection = $('.related-tools', app);
+  if (relSection) bindFavourites(relSection);
   bindCopyButtons(app);
 }
 
@@ -13802,7 +13945,13 @@ document.addEventListener('keydown', e => {
 
   if (e.key === '/' && !typing) {
     e.preventDefault();
-    palette.open();
+    const homeSearch = $('#heroSearchInput');
+    if (homeSearch) {
+      homeSearch.focus();
+      homeSearch.select();
+    } else {
+      palette.open();
+    }
     return;
   }
   if (e.key === 'Escape' && !typing && location.hash) {
@@ -13810,8 +13959,15 @@ document.addEventListener('keydown', e => {
   }
 });
 
-window.addEventListener('hashchange', router);
-window.addEventListener('popstate', router);
+let lastRouteKey = '';
+const routeOnChange = () => {
+  const key = `${location.pathname}|${location.search}|${location.hash}`;
+  if (key === lastRouteKey) return;
+  lastRouteKey = key;
+  router();
+};
+window.addEventListener('hashchange', routeOnChange);
+window.addEventListener('popstate', routeOnChange);
 
 // --- Boot ----------------------------------------------------------------
 
@@ -13819,4 +13975,5 @@ initTheme();
 $('#cmdTrigger').addEventListener('click', () => palette.open());
 $('#toolCount').textContent = String(TOOL_LIST.length);
 $('#year').textContent = String(new Date().getFullYear());
+lastRouteKey = `${location.pathname}|${location.search}|${location.hash}`;
 router();
