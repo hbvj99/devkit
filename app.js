@@ -205,6 +205,7 @@ const store = {
 
 const FAV_KEY = 'devkit:favorites';
 const THEME_KEY = 'devkit:theme';
+const VIEW_KEY = 'devkit:view';
 
 let favorites = (store.read(FAV_KEY, []) || []).filter(s => BY_SLUG.has(s));
 
@@ -5370,8 +5371,7 @@ RENDERERS['qr-code-generator'] = tool => {
     <div class="panel">
       <div id="qrFields"></div>
     </div>
-    <div class="panel" style="border-top:1px solid var(--line);display:grid;gap:16px;
-         grid-template-columns:minmax(200px,300px) 1fr;align-items:start">
+    <div class="panel split-aside qr" style="border-top:1px solid var(--line)">
       <div class="media-frame" id="qrPreview" style="background-image:none;background:var(--panel-2)"></div>
       <div>
         <div class="field-row">
@@ -9281,7 +9281,7 @@ RENDERERS['image-color-palette'] = tool => {
         <button class="button tiny" id="cpCopyAll">Copy palette</button>
       </div>
       <div class="panel">
-        <div style="display:grid;gap:16px;grid-template-columns:minmax(180px,240px) 1fr;align-items:start">
+        <div class="split-aside palette">
           <div class="media-frame"><img id="cpPreview" alt="Source image"></div>
           <div class="swatch-grid" id="cpSwatches"></div>
         </div>
@@ -11614,8 +11614,7 @@ RENDERERS['cubic-bezier'] = tool => {
           h`<button class="chip" data-p="${p.join(',')}" title="cubic-bezier(${p.join(', ')})">${name}</button>`).join(''))}
       </div>
     </div>
-    <div class="panel" style="border-top:1px solid var(--line);display:grid;gap:20px;
-         grid-template-columns:minmax(280px,${SIZE + PAD * 2}px) 1fr;align-items:start">
+    <div class="panel split-aside bezier" style="border-top:1px solid var(--line)">
       <div>
         <svg id="cbSvg" viewBox="0 0 ${SIZE + PAD * 2} ${SIZE + PAD * 2}" width="100%"
              style="touch-action:none;cursor:grab;user-select:none" role="img" aria-label="Easing curve editor">
@@ -11926,7 +11925,7 @@ RENDERERS['box-shadow'] = tool => {
       <button class="button tiny" id="bsAdd">Add layer</button>
       <button class="button tiny" data-copy-from="#bsCss">Copy CSS</button>
     </div>
-    <div class="panel" style="display:grid;gap:18px;grid-template-columns:minmax(220px,1fr) 2fr;align-items:start">
+    <div class="panel split-aside shadow">
       <div>
         <div id="bsStage" style="display:grid;place-items:center;padding:36px 20px;border-radius:var(--r);
              background:var(--panel-2);border:1px solid var(--line-2)">
@@ -13402,10 +13401,38 @@ const favButton = slug => h`
     ${h.raw(isFav(slug) ? ICONS.starFill : ICONS.star)}
   </button>`;
 
+const CATEGORY_TONES = {
+  'Formats & Data': 'tone-0',
+  'Text': 'tone-1',
+  'CSS & Frontend': 'tone-2',
+  'Crypto & Security': 'tone-0',
+  'Generators': 'tone-2',
+  'Network & Web': 'tone-1',
+  'Time & Math': 'tone-0',
+  'Images & Media': 'tone-1'
+};
+
+const CATEGORY_SUMMARIES = {
+  'Formats & Data': 'JSON, YAML, XML, SQL, Markdown, diff, Git',
+  'Text': 'Case, regex, Unicode, hex, slugs, SEO',
+  'CSS & Frontend': 'Colours, gradients, shadows, units, SVG',
+  'Crypto & Security': 'Hashes, HMAC, JWT, TOTP, headers, certs',
+  'Generators': 'Passwords, UUIDs, QR, barcodes, mock data',
+  'Network & Web': 'CIDR, DNS, HTTP, cURL, ports, my IP',
+  'Time & Math': 'Timestamps, cron, timezones, timers, math',
+  'Images & Media': 'Compress, crop, merge, EXIF, screen & audio'
+};
+
+const toneOf = cat => CATEGORY_TONES[cat] || 'tone-0';
+
 const toolCard = (tool, needle = '') => h`
-  <a class="tool-card" href="#/${tool.slug}" data-slug="${tool.slug}">
-    <h3>${h.raw(highlight(tool.name, needle))}</h3>
-    <p>${h.raw(highlight(tool.desc, needle))}</p>
+  <a class="tool-card ${toneOf(tool.cat)}" href="#/${tool.slug}" data-slug="${tool.slug}">
+    <span class="tc-dot" aria-hidden="true"></span>
+    <span class="tc-body">
+      <h3>${h.raw(highlight(tool.name, needle))}</h3>
+      <p>${h.raw(highlight(tool.desc, needle))}</p>
+    </span>
+    <span class="tc-arrow" aria-hidden="true">→</span>
     ${h.raw(favButton(tool.slug))}
   </a>`;
 
@@ -13426,6 +13453,44 @@ function bindFavourites(root, onChange) {
 
 // --- Home ----------------------------------------------------------------
 
+/* Display-only subgroups keep the larger categories scannable without
+   changing URLs or breaking the 8 top-level categories. */
+const SUBGROUPS = {
+  'Formats & Data': [
+    ['JSON', ['json-formatter', 'json-diff-visualizer', 'json-to-typescript', 'json-query', 'json-schema-generator', 'json-csv-converter', 'jsonl-converter']],
+    ['Data & Code', ['yaml-converter', 'xml-formatter', 'sql-formatter', 'sql-query-generator', 'code-minifier', 'diff-checker']],
+    ['Docs & Versions', ['markdown-previewer', 'markdown-table', 'semver-tool']],
+    ['Config & Git', ['env-var-manager', 'gitignore-generator', 'editorconfig-generator', 'git-commands']]
+  ],
+  'Text': [
+    ['Transform & Count', ['case-converter', 'word-counter', 'line-tools', 'slug-generator']],
+    ['Inspect & Fix', ['unicode-inspector', 'escape-unescape', 'encoding-fixer', 'hex-viewer']],
+    ['Patterns & Extract', ['regex-tester', 'email-extractor', 'url-extractor']],
+    ['Writing & SEO', ['lorem-ipsum-generator', 'robots-generator', 'sitemap-generator', 'meta-tag-preview']]
+  ],
+  'Crypto & Security': [
+    ['Hashing & Auth', ['hash-generator', 'hmac-generator', 'jwt-decoder', 'jwk-decoder', 'totp-generator']],
+    ['Security & Encoding', ['password-strength-tester', 'headers-security-analyzer', 'certificate-decoder', 'chmod-calculator', 'base64-tool']]
+  ],
+  'Network & Web': [
+    ['IP & DNS', ['cidr-calculator', 'ip-address-tools', 'dns-lookup']],
+    ['URLs & Requests', ['url-parser', 'url-encoder', 'http-request-builder', 'curl-converter', 'uri-batch-decoder']],
+    ['Headers & Reference', ['cache-header-calculator', 'http-status-lookup', 'mime-type-lookup', 'user-agent-parser', 'port-reference', 'my-ip-address']]
+  ],
+  'Time & Math': [
+    ['Dates & Timezones', ['unix-timestamp-converter', 'cron-parser', 'world-clock', 'timezone-converter', 'date-calculator', 'age-calculator']],
+    ['Timers', ['stopwatch-timer', 'pomodoro']],
+    ['Math & Finance', ['number-base-converter', 'percentage-calculator', 'data-size-converter', 'compound-interest-calculator', 'discount-calculator', 'bill-splitter']]
+  ]
+};
+
+const SUBGROUP_BY_SLUG = new Map();
+Object.entries(SUBGROUPS).forEach(([cat, groups]) => {
+  groups.forEach(([label, slugs]) => {
+    slugs.forEach(s => SUBGROUP_BY_SLUG.set(s, { cat, label }));
+  });
+});
+
 let pendingHomeCategory = '';
 
 function renderHome() {
@@ -13436,136 +13501,272 @@ function renderHome() {
     return acc;
   }, {});
 
+  let viewMode = store.read(VIEW_KEY, 'grid');
+  if (viewMode !== 'grid' && viewMode !== 'compact') viewMode = 'grid';
+
+  const savedNavIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.2.9-4.5 4.4 1.1 6.1L12 17l-5.5 3 1.1-6.1-4.5-4.4 6.2-.9z"/></svg>';
+  const allNavIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+  const gridViewIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>';
+  const listViewIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+
   app.innerHTML = h`
-    <section class="hero">
-      <div class="hero-copy">
-        <h1>Developer tools that never leave your browser.</h1>
-        <p class="hero-sub">${TOOL_LIST.length} fast, private utilities — no accounts, no uploads, no telemetry. Only DNS Lookup and My&nbsp;IP reach the network, and both say so on screen.</p>
-      </div>
-      <div class="hero-search" id="heroSearchWrap">
-        ${h.raw(ICONS.search)}
-        <input id="heroSearchInput" type="search" autocomplete="off" spellcheck="false"
-          placeholder="Search ${TOOL_LIST.length} tools by name or task…"
-          aria-label="Filter tools by name or task">
-        <button class="hero-search-clear" id="heroSearchClear" type="button" hidden aria-label="Clear search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
-        <kbd id="heroSearchHint">/</kbd>
-      </div>
-    </section>
+    <div class="home-layout">
+      <aside class="home-sidebar" id="homeSidebar" aria-label="Tool categories">
+        <div class="sidebar-sticky">
+          <div class="sidebar-group">
+            <button class="sidebar-item" data-cat="" aria-pressed="true">
+              <span class="si-icon">${h.raw(allNavIcon)}</span>
+              <span class="si-name">Overview</span>
+            </button>
+            <button class="sidebar-item" data-cat="__saved__" id="navSaved" aria-pressed="false" ${h.raw(favorites.length ? '' : 'hidden')}>
+              <span class="si-icon si-star">${h.raw(savedNavIcon)}</span>
+              <span class="si-name">Saved</span>
+              <span class="si-count" id="navSavedCount">${favorites.length}</span>
+            </button>
+          </div>
+          <div class="sidebar-heading">Categories</div>
+          <div class="sidebar-group">
+            ${h.raw(CATEGORIES.map(c => h`
+              <button class="sidebar-item ${toneOf(c)}" data-cat="${c}" aria-pressed="false">
+                <span class="si-icon">${h.raw(CATEGORY_ICONS[c] || '')}</span>
+                <span class="si-name">${c}</span>
+                <span class="si-count">${counts[c]}</span>
+              </button>`).join(''))}
+          </div>
+          <div class="sidebar-group sidebar-foot-group">
+            <button class="sidebar-item" data-cat="__all__" aria-pressed="false">
+              <span class="si-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
+              <span class="si-name">Browse all</span>
+              <span class="si-count">${TOOL_LIST.length}</span>
+            </button>
+          </div>
+        </div>
+      </aside>
 
-    <nav class="cat-overview" id="catOverview" aria-label="Filter by category">
-      ${h.raw(CATEGORIES.map(c => h`
-        <button class="cat-tile" data-cat="${c}" aria-pressed="false">
-          <span class="cat-tile-icon">${h.raw(CATEGORY_ICONS[c] || '')}</span>
-          <span class="cat-tile-body">
-            <span class="cat-tile-name">${c}</span>
-            <span class="cat-tile-count">${counts[c]} tools</span>
-          </span>
-        </button>`).join(''))}
-    </nav>
+      <div class="home-main">
+        <section class="hero compact-hero">
+          <h1>Developer tools that never leave your browser.</h1>
+          <p class="hero-sub">${TOOL_LIST.length} local-first tools. No accounts, no uploads, no tracking.</p>
+          <div class="hero-search" id="heroSearchWrap">
+            ${h.raw(ICONS.search)}
+            <input id="heroSearchInput" type="search" autocomplete="off" spellcheck="false"
+              placeholder="Search ${TOOL_LIST.length} tools by name or task…"
+              aria-label="Filter tools by name or task">
+            <button class="hero-search-clear" id="heroSearchClear" type="button" hidden aria-label="Clear search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+            <kbd id="heroSearchHint">/</kbd>
+          </div>
+        </section>
 
-    <div class="filter-bar" id="filterBar" hidden>
-      <span class="result-meta" id="resultMeta" role="status" aria-live="polite"></span>
-      <span class="spacer"></span>
-      <button class="button tiny clear-filter" id="clearFilter">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        Show all tools
-      </button>
+        <nav class="cat-pills" id="catPills" aria-label="Filter by category">
+          <button class="chip" data-cat="" aria-pressed="true">Overview</button>
+          <button class="chip" data-cat="__saved__" id="pillSaved" aria-pressed="false" ${h.raw(favorites.length ? '' : 'hidden')}>Saved <span class="chip-count" id="pillSavedCount">${favorites.length}</span></button>
+          ${h.raw(CATEGORIES.map(c => h`
+            <button class="chip" data-cat="${c}" aria-pressed="false">${c} <span class="chip-count">${counts[c]}</span></button>`).join(''))}
+          <button class="chip" data-cat="__all__" aria-pressed="false">All <span class="chip-count">${TOOL_LIST.length}</span></button>
+        </nav>
+
+        <div class="browse-bar" id="browseBar">
+          <span class="result-meta" id="resultMeta" role="status" aria-live="polite"></span>
+          <span class="spacer"></span>
+          <button class="button tiny clear-filter" id="clearFilter" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            Show all
+          </button>
+          <div class="view-toggle" role="group" aria-label="Layout density">
+            <button class="vt-btn" data-view="grid" aria-pressed="${viewMode === 'grid'}" title="Card grid" aria-label="Card grid">${h.raw(gridViewIcon)}</button>
+            <button class="vt-btn" data-view="compact" aria-pressed="${viewMode === 'compact'}" title="Compact list" aria-label="Compact list">${h.raw(listViewIcon)}</button>
+          </div>
+        </div>
+
+        <div id="sections" class="${viewMode === 'compact' ? 'is-compact' : ''}"></div>
+      </div>
     </div>
-    <div id="sections"></div>
   `;
 
   const sections = $('#sections');
   const meta = $('#resultMeta');
-  const overview = $('#catOverview');
-  const filterBar = $('#filterBar');
+  const sidebar = $('#homeSidebar');
+  const pills = $('#catPills');
+  const clearBtn = $('#clearFilter');
   const searchInput = $('#heroSearchInput');
   const searchClear = $('#heroSearchClear');
   const searchHint = $('#heroSearchHint');
-  let category = CATEGORIES.includes(pendingHomeCategory) ? pendingHomeCategory : '';
+  const viewBtns = $$('.vt-btn', app);
+
+  let category = (pendingHomeCategory === '__saved__' || pendingHomeCategory === '__all__' || CATEGORIES.includes(pendingHomeCategory)) ? pendingHomeCategory : '';
   pendingHomeCategory = '';
   let query = '';
   let currentMatches = [];
 
-  function section(title, tools, needle, extra = '') {
+  function syncSavedBadges() {
+    const has = favorites.length > 0;
+    $('#navSaved').hidden = !has;
+    $('#pillSaved').hidden = !has;
+    $('#navSavedCount').textContent = String(favorites.length);
+    $('#pillSavedCount').textContent = String(favorites.length);
+    if (!has && category === '__saved__') category = '';
+  }
+
+  function gridHtml(tools, needle) {
+    return `<div class="tool-grid">${tools.map(t => toolCard(t, needle)).join('')}</div>`;
+  }
+
+  function section(title, tools, needle, { grouped = false, extra = '' } = {}) {
     if (!tools.length) return '';
-    const icon = CATEGORY_ICONS[title];
+    const icon = title === 'Saved' ? savedNavIcon : CATEGORY_ICONS[title];
+    const toneClass = title === 'Saved' ? 'tone-saved' : (CATEGORY_TONES[title] || 'tone-0');
+    const groups = grouped && SUBGROUPS[title];
+    let body = '';
+    if (groups) {
+      const used = new Set();
+      const blocks = groups.map(([label, slugs]) => {
+        const subset = slugs.map(s => tools.find(t => t.slug === s)).filter(Boolean);
+        subset.forEach(t => used.add(t.slug));
+        if (!subset.length) return '';
+        return h`<div class="panel-band"><div class="panel-band-head"><span>${label}</span><span class="pb-count">${subset.length}</span></div>${h.raw(gridHtml(subset, needle))}</div>`;
+      }).join('');
+      const rest = tools.filter(t => !used.has(t.slug));
+      body = blocks + (rest.length
+        ? h`<div class="panel-band"><div class="panel-band-head"><span>Other</span><span class="pb-count">${rest.length}</span></div>${h.raw(gridHtml(rest, needle))}</div>`
+        : '');
+    } else {
+      body = gridHtml(tools, needle);
+    }
     return h`
-      <section class="tool-section" id="cat-${title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}">
+      <section class="tool-section cat-panel ${toneClass}" id="cat-${title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}">
         <div class="section-head">
           ${h.raw(icon ? h`<span class="section-icon">${h.raw(icon)}</span>` : '')}
           <h2>${title}</h2>
           <span class="count">${tools.length}</span>
           ${h.raw(extra)}
         </div>
-        <div class="tool-grid">${h.raw(tools.map(t => toolCard(t, needle)).join(''))}</div>
+        <div class="panel-body">${h.raw(body)}</div>
       </section>`;
   }
 
   function render() {
+    syncSavedBadges();
     const trimmed = query.trim();
     const filtering = Boolean(category || trimmed);
     searchClear.hidden = !query;
     searchHint.hidden = Boolean(query);
+    clearBtn.hidden = !filtering;
 
-    let results = trimmed
-      ? searchTools(trimmed).map(r => r.tool)
-      : TOOL_LIST;
-    if (category) results = results.filter(t => t.cat === category);
+    $$('[data-cat]', sidebar).forEach(el => el.setAttribute('aria-pressed', String(el.dataset.cat === category)));
+    $$('[data-cat]', pills).forEach(el => el.setAttribute('aria-pressed', String(el.dataset.cat === category)));
+
+    const browseBar = $('#browseBar');
+    const isOverview = !trimmed && !category;
+    browseBar.hidden = isOverview;
+    clearBtn.textContent = '';
+    clearBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg> Overview';
+
+    const scopedCat = category && category !== '__saved__' && category !== '__all__' ? category : '';
+    const basePool = category === '__saved__'
+      ? favorites.map(s => BY_SLUG.get(s)).filter(Boolean)
+      : scopedCat
+        ? TOOL_LIST.filter(t => t.cat === scopedCat)
+        : TOOL_LIST;
+
+    let results;
+    if (trimmed) {
+      const allowed = new Set(basePool.map(t => t.slug));
+      results = searchTools(trimmed).map(r => r.tool).filter(t => allowed.has(t.slug));
+    } else {
+      results = basePool;
+    }
     currentMatches = results;
 
-    if (trimmed && category) {
-      meta.textContent = `${results.length} match${results.length === 1 ? '' : 'es'} in ${category} for “${trimmed}”`;
+    if (trimmed && category === '__saved__') {
+      meta.textContent = `${results.length} saved match${results.length === 1 ? '' : 'es'} for “${trimmed}”`;
+    } else if (trimmed && scopedCat) {
+      meta.textContent = `${results.length} match${results.length === 1 ? '' : 'es'} in ${scopedCat} for “${trimmed}”`;
     } else if (trimmed) {
       meta.textContent = `${results.length} tool${results.length === 1 ? '' : 's'} matching “${trimmed}”`;
-    } else if (category) {
-      meta.textContent = `${results.length} tools in ${category}`;
+    } else if (category === '__saved__') {
+      meta.textContent = `${results.length} saved tool${results.length === 1 ? '' : 's'}`;
+    } else if (category === '__all__') {
+      meta.textContent = `All ${TOOL_LIST.length} tools across ${CATEGORIES.length} categories`;
+    } else if (scopedCat) {
+      meta.textContent = `${results.length} tools in ${scopedCat}`;
     } else {
       meta.textContent = '';
     }
-    filterBar.hidden = !filtering;
-    overview.classList.toggle('is-filtered', Boolean(category));
 
     let html = '';
     if (trimmed && !results.length) {
       html = h`
         <div class="empty-state">
-          <strong>No tools match “${trimmed}”${category ? ` in ${category}` : ''}</strong>
+          <strong>No tools match “${trimmed}”${scopedCat ? ` in ${scopedCat}` : ''}</strong>
           <p style="margin:0 0 14px;font-size:13.5px">Try a shorter keyword like “json”, “hash”, “date”, or “subnet”.</p>
-          <button class="button" id="emptyReset">Show all tools</button>
+          <button class="button" id="emptyReset">Back to overview</button>
         </div>`;
     } else if (trimmed) {
       html = section('Matching tools', results, trimmed.toLowerCase());
+    } else if (category === '__saved__') {
+      html = results.length
+        ? section('Saved', results, '')
+        : '<div class="empty-state"><strong>No saved tools yet</strong><p style="margin:0;font-size:13.5px">Click the star icon on any tool to pin it here for quick access.</p></div>';
+    } else if (category === '__all__') {
+      const favTools = favorites.map(s => BY_SLUG.get(s)).filter(Boolean);
+      html += section('Saved', favTools, '');
+      CATEGORIES.forEach(c => {
+        html += section(c, results.filter(t => t.cat === c), '', { grouped: true });
+      });
+    } else if (scopedCat) {
+      html = section(scopedCat, results, '', { grouped: true });
     } else {
-      if (!category) {
-        const favTools = favorites.map(s => BY_SLUG.get(s)).filter(Boolean);
-        html += section('Saved', favTools, '');
-      }
-      const cats = category ? [category] : CATEGORIES;
-      cats.forEach(c => { html += section(c, results.filter(t => t.cat === c), ''); });
+      const favTools = favorites.map(s => BY_SLUG.get(s)).filter(Boolean);
+      if (favTools.length) html += section('Saved', favTools, '');
+      html += h`
+        <div class="overview-grid">
+          ${h.raw(CATEGORIES.map(c => h`
+            <button class="overview-card ${toneOf(c)}" data-open-cat="${c}" type="button">
+              <div class="ov-top">
+                <span class="ov-icon">${h.raw(CATEGORY_ICONS[c] || '')}</span>
+                <span class="ov-count">${counts[c]}</span>
+              </div>
+              <h3>${c}</h3>
+              <p>${CATEGORY_SUMMARIES[c] || ''}</p>
+              <span class="ov-foot">Open category <span aria-hidden="true">→</span></span>
+            </button>`).join(''))}
+        </div>
+        <div class="overview-foot">
+          <span>${TOOL_LIST.length} tools total · press <kbd>/</kbd> to search or jump to any tool</span>
+          <button class="button tiny" id="browseAllLink" type="button">Browse all ${TOOL_LIST.length} →</button>
+        </div>`;
     }
     sections.innerHTML = html;
 
     const resetBtn = $('#emptyReset');
     if (resetBtn) resetBtn.addEventListener('click', resetAll);
+    const browseAllLink = $('#browseAllLink');
+    if (browseAllLink) browseAllLink.addEventListener('click', () => selectCategory('__all__'));
+    $$('[data-open-cat]', sections).forEach(btn =>
+      btn.addEventListener('click', () => selectCategory(btn.dataset.openCat)));
   }
 
-  function selectCategory(value, { scroll = false } = {}) {
+  function selectCategory(value) {
     category = value;
-    $$('.cat-tile', overview).forEach(t =>
-      t.setAttribute('aria-pressed', String(t.dataset.cat === value)));
     render();
-    if (scroll && value) filterBar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function resetAll() {
     category = '';
     query = '';
     searchInput.value = '';
-    $$('.cat-tile', overview).forEach(t => t.setAttribute('aria-pressed', 'false'));
     render();
     searchInput.focus();
+  }
+
+  function setView(mode) {
+    viewMode = mode;
+    store.write(VIEW_KEY, mode);
+    sections.classList.toggle('is-compact', mode === 'compact');
+    viewBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === mode)));
   }
 
   searchInput.addEventListener('input', () => {
@@ -13590,20 +13791,21 @@ function renderHome() {
     searchInput.focus();
   });
 
-  /* Clicking the active tile again clears the filter, so the tiles work as a
-     toggle and never trap the user in one category. */
-  overview.addEventListener('click', e => {
-    const tile = e.target.closest('[data-cat]');
-    if (!tile) return;
-    const next = tile.dataset.cat === category ? '' : tile.dataset.cat;
-    selectCategory(next, { scroll: Boolean(next) });
+  sidebar.addEventListener('click', e => {
+    const btn = e.target.closest('[data-cat]');
+    if (!btn) return;
+    selectCategory(btn.dataset.cat);
   });
-
-  $('#clearFilter').addEventListener('click', resetAll);
+  pills.addEventListener('click', e => {
+    const btn = e.target.closest('[data-cat]');
+    if (!btn) return;
+    selectCategory(btn.dataset.cat);
+  });
+  viewBtns.forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+  clearBtn.addEventListener('click', resetAll);
 
   bindFavourites(sections, render);
-  if (category) selectCategory(category);
-  else render();
+  render();
 }
 
 // --- Tool page shell -----------------------------------------------------
@@ -13614,9 +13816,10 @@ function renderToolShell(tool, innerHtml) {
   const next = TOOL_LIST[index + 1];
 
   const siblings = TOOL_LIST.filter(t => t.cat === tool.cat && t.slug !== tool.slug);
-  const posInCat = TOOL_LIST.filter(t => t.cat === tool.cat).findIndex(t => t.slug === tool.slug);
-  const start = Math.max(0, Math.min(posInCat - 1, siblings.length - 4));
-  const related = siblings.slice(start, start + 4);
+  const sg = SUBGROUP_BY_SLUG.get(tool.slug);
+  const sameGroup = sg ? siblings.filter(t => (SUBGROUP_BY_SLUG.get(t.slug) || {}).label === sg.label) : [];
+  const otherSibs = sg ? siblings.filter(t => (SUBGROUP_BY_SLUG.get(t.slug) || {}).label !== sg.label) : siblings;
+  const related = [...sameGroup, ...otherSibs].slice(0, 4);
 
   app.innerHTML = h`
     <div class="tool-page">
@@ -13627,12 +13830,14 @@ function renderToolShell(tool, innerHtml) {
           <a class="crumb-cat" href="#" id="backCat">${tool.cat}</a>
         </div>
         <span class="spacer"></span>
-        ${h.raw(prev ? h`<button class="button tiny" data-goto="${prev.slug}" title="${prev.name}">← Prev</button>` : '')}
-        ${h.raw(next ? h`<button class="button tiny" data-goto="${next.slug}" title="${next.name}">Next →</button>` : '')}
+        <div class="nav-pager">
+          ${h.raw(prev ? h`<button class="button tiny" data-goto="${prev.slug}" title="${prev.name}">← Prev</button>` : '')}
+          ${h.raw(next ? h`<button class="button tiny" data-goto="${next.slug}" title="${next.name}">Next →</button>` : '')}
+        </div>
       </nav>
       <header class="tool-head">
         <div class="tool-head-main">
-          <div class="tool-eyebrow">${tool.cat}</div>
+          <div class="tool-eyebrow ${toneOf(tool.cat)}">${tool.cat}</div>
           <h1>${tool.name}</h1>
           <p>${tool.desc}</p>
         </div>
@@ -13887,6 +14092,8 @@ function router() {
   document.title = 'DevKit — developer tools';
 
   const slug = currentSlug();
+  const cmdTrigger = $('#cmdTrigger');
+  if (cmdTrigger) cmdTrigger.hidden = !slug;
   if (!slug) {
     renderHome();
     return;
